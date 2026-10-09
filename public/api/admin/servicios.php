@@ -33,6 +33,10 @@ if ($action === 'guardar') {
     $name = mb_substr(input('name'), 0, 120);
     $summary = mb_substr(input('summary'), 0, 255);
     $description = mb_substr(input('description'), 0, 5000);
+    $requisitos = mb_substr(input('requisitos'), 0, 5000);
+    $pasos = mb_substr(input('pasos'), 0, 5000);
+    $horario = mb_substr(input('horario'), 0, 255);
+    $contacto = mb_substr(input('contacto'), 0, 255);
     $categoryId = (int) input('category_id');
     $url = input('url');
     $linkType = input('link_type') === 'interno' ? 'interno' : 'externo';
@@ -47,16 +51,16 @@ if ($action === 'guardar') {
     $slug = slugify(mb_substr(input('slug'), 0, 60) ?: $name);
     if ($id > 0) {
         $db->prepare(
-            "UPDATE servicios SET slug=?, name=?, summary=?, description=?, category_id=?, url=?, link_type=?, icon=?, sort_order=?, featured=?, status=?, updated_by=? WHERE id=?"
-        )->execute([$slug, $name, $summary, $description ?: null, $categoryId, $url, $linkType, $icon, $order, $featured, $status, $me['id'], $id]);
+            "UPDATE servicios SET slug=?, name=?, summary=?, description=?, requisitos=?, pasos=?, horario=?, contacto=?, category_id=?, url=?, link_type=?, icon=?, sort_order=?, featured=?, status=?, updated_by=? WHERE id=?"
+        )->execute([$slug, $name, $summary, $description ?: null, $requisitos ?: null, $pasos ?: null, $horario ?: null, $contacto ?: null, $categoryId, $url, $linkType, $icon, $order, $featured, $status, $me['id'], $id]);
         audit((int) $me['id'], 'actualizar', 'servicios', $id, ['name' => $name, 'status' => $status]);
         json_out(['ok' => true, 'id' => $id]);
     }
     try {
         $db->prepare(
-            "INSERT INTO servicios (slug, name, summary, description, category_id, url, link_type, icon, sort_order, featured, status, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-        )->execute([$slug, $name, $summary, $description ?: null, $categoryId, $url, $linkType, $icon, $order, $featured, $status, $me['id']]);
+            "INSERT INTO servicios (slug, name, summary, description, requisitos, pasos, horario, contacto, category_id, url, link_type, icon, sort_order, featured, status, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )->execute([$slug, $name, $summary, $description ?: null, $requisitos ?: null, $pasos ?: null, $horario ?: null, $contacto ?: null, $categoryId, $url, $linkType, $icon, $order, $featured, $status, $me['id']]);
     } catch (PDOException $e) {
         if (($e->errorInfo[1] ?? 0) === 1062) json_error('Ya existe un servicio con ese nombre.', 409);
         throw $e;
@@ -72,7 +76,9 @@ if ($id <= 0) json_error('ID inválido.', 400);
 if ($action === 'estado') {
     $status = in_array(input('status'), ['activo', 'inactivo'], true) ? input('status') : 'inactivo';
     if ($status === 'activo') {
-        $url = $db->query("SELECT url FROM servicios WHERE id = $id")->fetchColumn();
+        $chk = $db->prepare("SELECT url FROM servicios WHERE id = ?");
+        $chk->execute([$id]);
+        $url = $chk->fetchColumn();
         if (!$url) json_error('Valida la URL oficial antes de publicar.', 400);
     }
     $db->prepare("UPDATE servicios SET status = ?, updated_by = ? WHERE id = ?")->execute([$status, $me['id'], $id]);

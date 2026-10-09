@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#641722"><meta name="description" content="Panel de gestión de noticias de la CSJ San Martín. Acceso restringido."><link rel="icon" href="favicon.svg" type="image/svg+xml"><title>Panel de noticias | CSJ San Martín</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261009"><script src="admin.js?v=20261009" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261014"><script src="admin.js?v=20261013" defer></script>
 </head>
 <body class="admin-body">
   <div class="topline"><div class="wrap topbar"><span><i></i> PODER JUDICIAL DEL PERÚ</span><a href="index.html">← Volver al portal</a></div></div>
@@ -32,7 +32,7 @@
           <p class="form-ok" id="acc-ok" role="status" hidden>Contraseña actualizada.</p>
         </div>
       </details>
-      <div class="admin-tabs" role="tablist" aria-label="Secciones del panel"><button type="button" class="admin-tab active" id="tab-news" role="tab" aria-selected="true">Noticias</button><button type="button" class="admin-tab" id="tab-users" role="tab" aria-selected="false" hidden>Usuarios</button></div>
+      <div class="admin-tabs" role="tablist" aria-label="Secciones del panel"><button type="button" class="admin-tab active" id="tab-news" role="tab" aria-selected="true">Noticias</button><button type="button" class="admin-tab" id="tab-services" role="tab" aria-selected="false">Servicios</button><button type="button" class="admin-tab" id="tab-users" role="tab" aria-selected="false" hidden>Usuarios</button></div>
       <div id="news-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-news">
         <form id="news-form" class="editor-card"><input type="hidden" id="edit-id"><div class="editor-heading"><div><span class="eyebrow">EDITOR DE CONTENIDO</span><h2 id="form-title">Nueva noticia</h2></div><button type="reset" class="reset-editor" id="clear-form">Limpiar</button></div>
           <label>Título de la noticia<input id="news-title" maxlength="110" required placeholder="Escribe un título claro"></label>
@@ -45,9 +45,24 @@
           <label class="check-label"><input id="news-featured" type="checkbox"> Destacar en la portada</label>
           <div class="editor-actions"><button class="button button-red" type="submit">Publicar noticia <span>→</span></button><span>La noticia aparecerá en Inicio y Noticias.</span></div><p class="form-error" id="form-error" role="alert" hidden></p>
         </form>
-        <aside class="manage-card"><div class="manage-heading"><div><span class="eyebrow">CONTENIDO</span><h2>Publicadas <span id="published-count">0</span></h2></div></div><p class="manage-hint">Edita o elimina noticias creadas desde este navegador.</p><div id="managed-news" class="managed-news"></div></aside>
+        <aside class="manage-card"><div class="manage-heading"><div><span class="eyebrow">CONTENIDO</span><h2>Publicadas <span id="published-count">0</span></h2></div></div><p class="manage-hint">Incluye las noticias oficiales ya publicadas (etiqueta Oficial). Archivar oculta del portal.</p><div id="managed-news" class="managed-news"></div></aside>
       </div>
-      <div id="users-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-users" hidden>
+      <div id="services-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-services" hidden>
+        <form id="service-form" class="editor-card"><input type="hidden" id="svc-id"><div class="editor-heading"><div><span class="eyebrow">CATÁLOGO</span><h2 id="svc-form-title">Nuevo servicio</h2></div><button type="reset" class="reset-editor" id="svc-clear">Limpiar</button></div>
+          <label>Nombre<input id="svc-name" maxlength="120" required placeholder="Nombre del servicio"></label>
+          <label>Resumen<textarea id="svc-summary" rows="2" maxlength="255" required placeholder="Resumen corto"></textarea></label>
+          <label>Descripción<textarea id="svc-desc" rows="3" placeholder="Descripción y ficha"></textarea></label>
+          <div class="form-row"><label>Categoría<select id="svc-category"></select></label><label>Estado<select id="svc-status"><option value="inactivo">Inactivo</option><option value="activo">Activo</option></select></label></div>
+          <label>URL oficial (https://)<input id="svc-url" maxlength="500" placeholder="https://… (vacío = por confirmar)"></label>
+          <div class="form-row"><label>Icono<input id="svc-icon" maxlength="50" value="grid"></label><label>Orden<input id="svc-order" type="number" value="0" min="0"></label></div>
+          <label class="check-label"><input id="svc-featured" type="checkbox"> Destacado en portada</label>
+          <label>Requisitos<textarea id="svc-req" rows="2" placeholder="Requisitos"></textarea></label>
+          <label>Pasos<textarea id="svc-steps" rows="3" placeholder="1. …"></textarea></label>
+          <div class="form-row"><label>Horario<input id="svc-hours" maxlength="255"></label><label>Contacto<input id="svc-contact" maxlength="255"></label></div>
+          <button class="button button-red" type="submit">Guardar servicio <span>→</span></button><p class="form-error" id="svc-error" role="alert" hidden></p>
+        </form>
+        <aside class="manage-card"><div class="manage-heading"><div><span class="eyebrow">CATÁLOGO</span><h2>Servicios <span id="service-count">0</span></h2></div></div><p class="manage-hint">Sin URL validada no se publica. El detalle se ve en la ficha.</p><div id="services-list" class="managed-news"></div></aside>
+      </div><div id="users-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-users" hidden>
         <form id="user-form" class="editor-card"><input type="hidden" id="user-edit-id"><div class="editor-heading"><div><span class="eyebrow">ACCESO DEL EQUIPO</span><h2 id="user-form-title">Crear usuario</h2></div><button type="reset" class="reset-editor" id="clear-user-form">Limpiar</button></div>
           <label>Nombre del encargado<input id="user-name" maxlength="80" required placeholder="Nombre y apellido"></label>
           <label>Usuario de acceso<input id="new-username" maxlength="40" autocomplete="off" required placeholder="Ej. editor.contenidos"></label>
@@ -60,4 +75,4 @@
     </section>
   </div></main>
   <footer class="admin-footer"><div class="wrap"><span>CSJ San Martín · Panel de noticias · Prototipo local</span><a href="index.html">Volver al portal ↗</a></div></footer>
-</body></html>
+<script src="admin-servicios.js?v=20261013"></script></body></html>

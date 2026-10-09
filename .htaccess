@@ -1,0 +1,16 @@
+# WEBServicesPJ · raíz del proyecto (NO es la raíz web; la web vive en public/)
+# Si Laragon/Apache sirve esta carpeta, bloquea lo privado. En cPanel este
+# archivo no se usa: config/ y .env van fuera del alcance web (ver DEPLOY-cpanel.md).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Bloquear carpetas privadas vía web
+  RewriteRule ^(config|database)/ - [R=404,L]
+</IfModule>
+
+# Bloquear archivos sensibles en esta carpeta y subcarpetas sin .htaccess propio
+<FilesMatch "^(\.env|.*\.sql|.*\.log|.*\.md)$">
+  Require all denied
+</FilesMatch>
+
+# Sin listado de directorios
+Options -Indexes

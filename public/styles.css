@@ -92,16 +92,15 @@ section[id],div[id]{scroll-margin-top:96px}
 .nav>a::after{content:"";position:absolute;left:0;right:100%;bottom:2px;height:2px;background:var(--red);border-radius:2px;transition:right .25s var(--ease)}
 .nav>a:hover,.nav>a.selected{color:var(--red)}
 .nav>a:hover::after,.nav>a.selected::after{right:0}
-.nav .nav-cta{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(135deg,var(--red-bright) 0%,var(--red) 45%,var(--red-dark) 100%);color:#fff;border:1px solid rgba(255,255,255,.14);padding:12px 22px;border-radius:var(--radius-pill);display:inline-flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.03em;box-shadow:0 8px 20px rgba(143,37,48,.32),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .25s var(--ease),box-shadow .25s}
+.nav .nav-cta{background:#fff;color:var(--red);border:1px solid #d8c6b8;padding:8px 14px;border-radius:var(--radius-pill);display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:12px;letter-spacing:.01em;box-shadow:none;transition:background .2s,border-color .2s}
 .nav .nav-cta::after{display:none}
-.nav .nav-cta::before{content:"";position:absolute;top:0;left:-75%;width:45%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);transition:left .55s var(--ease);z-index:1}
-.nav .nav-cta:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(143,37,48,.42),inset 0 1px 0 rgba(255,255,255,.28);color:#fff}
-.nav .nav-cta:hover::before{left:140%}
-.nav .nav-cta:active{transform:translateY(0)}
+.nav .nav-cta::before{display:none}
+.nav .nav-cta:hover{background:var(--soft);border-color:var(--red);color:var(--red);transform:none;box-shadow:none}
+.nav .nav-cta:active{transform:none}
 .nav .nav-cta:focus-visible{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold)}
-.nav .nav-cta svg{width:15px;height:15px;flex:none;position:relative;z-index:2;transition:transform .25s var(--ease)}
-.nav .nav-cta:hover svg{transform:scale(1.15) rotate(-6deg)}
-.nav .nav-cta>span:last-child{position:relative;z-index:2}
+.nav .nav-cta svg{width:13px;height:13px;flex:none}
+.nav .nav-cta:hover svg{transform:none}
+.nav .nav-cta>span:last-child{position:static}
 .lock-icon{display:none}
 .menu-toggle{display:none}
 .nav-overlay{display:none}
@@ -633,3 +632,223 @@ section[id],div[id]{scroll-margin-top:96px}
   :root{--muted:#4a443f;--line:#b9aca2}
   .service-card p,.news-card p,.section-head>p{color:#3f3835}
 }
+/* ============================================================
+   MEJORAS v3 — menú móvil, buscador hero, fichas, sedes, FAQ,
+   alto contraste, badges, sitemap. (append seguro)
+   ============================================================ */
+/* ---------- Menú móvil ---------- */
+@media(max-width:900px){
+  .menu-toggle{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px;cursor:pointer}
+  .nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;gap:0;padding:10px 24px 18px;border-bottom:1px solid var(--line);box-shadow:var(--shadow-m);z-index:60}
+  .nav.open{display:flex}
+  .nav>a{padding:13px 4px;border-top:1px solid var(--line-soft);font-size:14px}
+  .nav>a::after{display:none}
+  .nav .nav-cta{margin-top:10px;justify-content:center}
+  .header-inner{position:relative}
+}
+/* ---------- Buscador hero ---------- */
+.hero-search{display:flex;gap:10px;margin:4px 0 20px;max-width:480px}
+.hero-search input{flex:1;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font-size:15px;background:#fff;box-shadow:var(--shadow-xs)}
+.hero-search button{min-height:52px;flex:none}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:4px}
+@media(max-width:640px){
+  .hero-search{flex-direction:column;max-width:100%}
+  .hero-search button{width:100%}
+  .hero-actions{flex-direction:column;align-items:stretch;gap:12px}
+  .hero-actions .button{width:100%;justify-content:center}
+}
+/* ---------- Badges servicio ---------- */
+.card-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--cream);color:var(--ink-soft)}
+.badge.ok{background:#e9f5ec;border-color:#bfe0c7;color:#1e6b34}
+.badge.warn{background:#fdf3e3;border-color:#ecd3a3;color:#8a5b13}
+.badge.link{font-size:11px;letter-spacing:.02em;text-transform:none}
+/* ---------- Ficha servicio ---------- */
+.ficha-grid{display:grid;grid-template-columns:1.4fr .8fr;gap:28px;align-items:start}
+.ficha-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);padding:28px;box-shadow:var(--shadow-s)}
+.ficha-card h2{font-family:var(--display);font-size:24px;margin:0 0 12px}
+.ficha-meta{font-size:13px;color:var(--muted);margin-bottom:14px}
+.ficha-steps{white-space:pre-line;background:var(--cream);border:1px solid var(--line-soft);border-radius:12px;padding:16px 18px;font-size:14.5px;line-height:1.8}
+.ficha-side{display:grid;gap:16px}
+.side-box{background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);padding:20px}
+.side-box b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:8px}
+@media(max-width:900px){.ficha-grid{grid-template-columns:1fr}}
+/* ---------- Sedes ---------- */
+.sede-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.sede-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);padding:22px;box-shadow:var(--shadow-xs);display:flex;flex-direction:column;gap:10px}
+.sede-card h3{margin:0;font-size:17px}
+.sede-card p{margin:0;font-size:13.5px;color:var(--muted)}
+.sede-card .sede-tel{font-weight:800;color:var(--red)}
+@media(max-width:900px){.sede-grid{grid-template-columns:1fr}}
+/* ---------- FAQ acordeón ---------- */
+.faq-list{display:grid;gap:12px;max-width:820px}
+.faq-item{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.faq-item summary{cursor:pointer;padding:18px 20px;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";color:var(--red);font-size:20px;font-weight:400}
+.faq-item[open] summary::after{content:"–"}
+.faq-item .faq-body{padding:0 20px 20px;color:var(--ink-soft);font-size:14.5px;line-height:1.75;border-top:1px solid var(--line-soft);padding-top:14px;margin:0 20px 20px;padding-left:0;padding-right:0}
+/* ---------- Alto contraste manual ---------- */
+body.high-contrast{--ink:#000;--ink-soft:#1a1a1a;--muted:#333;--line:#8a8a8a;--red:#7a1010}
+body.high-contrast .service-card,body.high-contrast .news-card,body.high-contrast .sede-card,body.high-contrast .ficha-card{border-width:2px}
+.contrast-toggle{position:fixed;right:16px;bottom:76px;z-index:70;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:19px;cursor:pointer;box-shadow:var(--shadow-s)}
+/* ---------- Utilidades ---------- */
+.breadcrumbs a:hover{text-decoration:underline}
+.empty-note{background:var(--cream);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ---------- nav-cta responsive v20261010 ---------- */
+@media(max-width:900px){
+  .nav .nav-cta{margin:12px 4px 6px;justify-content:center;font-size:13px;min-height:46px;border-width:1.5px}
+}
+@media(min-width:901px){
+  .nav .nav-cta{font-size:12px;white-space:nowrap}
+}
+/* ---------- Panel gestión: paginador + listas con aire v20261012 ---------- */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pager button{min-height:40px;padding:0 14px;border:1px solid #d8c6b8;border-radius:10px;background:#fff;color:var(--red);font-size:12px;font-weight:800;cursor:pointer}
+.pager button:hover:not(:disabled){background:var(--soft);border-color:var(--red)}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager span{font-size:12px;color:var(--muted);font-weight:700}
+.off-badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red);border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+.admin-layout[hidden]{display:none!important}
+#services-list .svc-item{background:var(--cream);border:1px solid var(--line-soft);border-top:1px solid var(--line-soft);border-radius:14px;padding:14px;margin-bottom:12px}
+#services-list .svc-item:last-of-type{margin-bottom:0}
+#managed-news .managed-item{padding:15px 2px}
+#managed-news .managed-item h3,#services-list .managed-item h3{font-size:14.5px}
+
+/* ============================================================
+   COMPONENTES MODERNOS v20261014
+   Hero con foto, stat-strip, chips, tarjetas de sede, collage.
+   ============================================================ */
+
+/* ---------- Hero institucional con fotografía ---------- */
+.photo-hero{position:relative;overflow:hidden;background:var(--red-deep);color:#fff;padding:64px 0 72px;isolation:isolate}
+.photo-hero::before{content:"";position:absolute;inset:0;z-index:-2;
+  background-image:url('assets/corteportada.jpeg');background-size:cover;background-position:center 32%}
+.photo-hero::after{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,rgba(75,18,27,.94) 0%,rgba(75,18,27,.86) 42%,rgba(100,23,34,.55) 100%)}
+.photo-hero .breadcrumbs{color:rgba(255,255,255,.7)}
+.photo-hero .breadcrumbs a{color:#fff}
+.photo-hero h1{font-size:clamp(38px,5.4vw,62px);margin:16px 0 14px;color:#fff}
+.photo-hero h1 em{color:var(--gold-soft)}
+.photo-hero p{color:#f1e2df;max-width:520px}
+.photo-hero .eyebrow{color:var(--gold-soft)}
+.photo-hero .breadcrumbs span{color:rgba(255,255,255,.45)}
+
+/* Franja de datos duros */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px;position:relative;z-index:1}
+.stat-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);
+  border-radius:var(--radius-m);padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.stat-card b{font-family:var(--display);font-size:34px;line-height:1;color:#fff;font-weight:600}
+.stat-card small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-soft)}
+@media(max-width:760px){.stat-strip{grid-template-columns:1fr 1fr}}
+
+/* ---------- Chips de filtro por provincia ---------- */
+.chip-row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink-soft);font-size:12px;font-weight:800;
+  letter-spacing:.02em;padding:9px 16px;border-radius:var(--radius-pill);cursor:pointer;
+  transition:border-color .2s,background .2s,color .2s,transform .2s var(--ease)}
+.chip:hover{border-color:var(--red);color:var(--red);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;border-color:transparent;
+  box-shadow:0 6px 14px rgba(143,37,48,.24)}
+
+/* ---------- Tarjeta de sede (rediseño) ---------- */
+.sede-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.sede-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--radius-m);
+  padding:22px 22px 20px;box-shadow:var(--shadow-xs);display:flex;flex-direction:column;gap:9px;
+  transition:transform .25s var(--ease),box-shadow .25s,border-color .25s;overflow:hidden}
+.sede-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--red),var(--gold));opacity:0;transition:opacity .25s}
+.sede-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-m);border-color:#dfd2c8}
+.sede-card:hover::before{opacity:1}
+.sede-card.is-central{border-color:var(--gold-soft);background:linear-gradient(180deg,#fffdf9,#fff)}
+.sede-head{display:flex;align-items:flex-start;gap:12px}
+.sede-badge{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--soft),#fff);border:1px solid var(--line-soft);
+  font-family:var(--display);font-size:14px;font-weight:700;color:var(--red)}
+.sede-card.is-central .sede-badge{background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;border-color:transparent}
+.sede-card h3{margin:0;font-size:16.5px;line-height:1.3;letter-spacing:-.01em}
+.sede-flag{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--red);background:var(--gold-pale);border:1px solid var(--gold-soft);border-radius:999px;padding:2px 9px;margin-top:6px}
+.sede-addr{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.6}
+.sede-meta{margin:0;font-size:12px;color:var(--muted);display:flex;align-items:flex-start;gap:8px;line-height:1.6}
+.sede-meta svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--red)}
+.sede-hours{background:var(--cream);border-radius:var(--radius-s);padding:11px 13px;display:grid;gap:5px}
+.sede-hours span{font-size:11.5px;color:var(--muted);display:flex;gap:7px;align-items:baseline}
+.sede-hours b{font-size:11.5px;font-weight:800;color:var(--ink-soft);flex:none}
+.sede-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sede-tel{font-size:13px;font-weight:800;color:var(--red);display:inline-flex;align-items:center;gap:7px}
+.sede-map{font-size:12px;font-weight:800;color:var(--red);display:inline-flex;align-items:center;gap:6px;
+  border:1.5px solid #e4d7cd;border-radius:999px;padding:7px 14px;transition:background .2s,border-color .2s,color .2s}
+.sede-map:hover{background:var(--soft);border-color:var(--red)}
+
+/* ---------- Bloque destacado: Sede Central ---------- */
+.feature-sede{display:grid;grid-template-columns:1.05fr .95fr;gap:0;border-radius:var(--radius-l);overflow:hidden;
+  background:linear-gradient(135deg,var(--red-deep),var(--red-dark) 70%);color:#fff;box-shadow:var(--shadow-m)}
+.feature-sede-copy{padding:40px 42px}
+.feature-sede-copy h2{font-family:var(--display);font-size:clamp(26px,3.4vw,38px);color:#fff;margin:14px 0 12px;letter-spacing:-.02em}
+.feature-sede-copy p{color:#f0dcd8;font-size:14.5px;line-height:1.8;margin:0 0 18px;max-width:420px}
+.feature-contact{display:grid;gap:12px;margin-bottom:24px}
+.feature-contact a,.feature-contact span{display:flex;align-items:center;gap:12px;font-size:14px;color:#fff;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius-s);
+  padding:13px 15px;transition:background .2s}
+.feature-contact a:hover{background:rgba(255,255,255,.18)}
+.feature-contact svg{flex:none;width:18px;height:18px;color:var(--gold-soft)}
+.feature-sede-photo{position:relative;min-height:100%}
+.feature-sede-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:900px){.feature-sede{grid-template-columns:1fr}.feature-sede-copy{padding:30px 26px}
+  .feature-sede-photo{min-height:240px;position:relative}}
+
+/* ---------- Mapa del distrito ---------- */
+.map-panel{background:var(--cream);border:1px solid var(--line);border-radius:var(--radius-l);padding:30px;
+  display:grid;grid-template-columns:.9fr 1.1fr;gap:34px;align-items:center}
+.map-panel h2{font-size:clamp(24px,3vw,34px);margin:12px 0 12px}
+.map-panel p{font-size:14px;color:var(--muted);line-height:1.75;margin:0 0 16px}
+.map-panel img{width:100%;height:auto;filter:drop-shadow(0 14px 30px rgba(60,25,25,.1))}
+@media(max-width:900px){.map-panel{grid-template-columns:1fr;padding:24px}}
+
+/* ---------- Collage institucional ---------- */
+.collage{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:132px;gap:12px}
+.collage figure{margin:0;position:relative;overflow:hidden;border-radius:var(--radius-m);background:var(--cream-deep)}
+.collage figure:first-child{grid-column:span 2;grid-row:span 2}
+.collage img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+.collage figure:hover img{transform:scale(1.06)}
+.collage figcaption{position:absolute;left:0;right:0;bottom:0;padding:9px 12px;font-size:11px;font-weight:700;color:#fff;
+  background:linear-gradient(180deg,transparent,rgba(43,22,26,.82))}
+@media(max-width:760px){.collage{grid-template-columns:1fr 1fr;grid-auto-rows:104px}}
+
+/* ---------- Banda con foto y texto ---------- */
+.photo-band{position:relative;overflow:hidden;color:#fff;padding:64px 0;background:var(--red-deep);isolation:isolate}
+.photo-band::before{content:"";position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center}
+.photo-band::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(75,18,27,.92),rgba(100,23,34,.7))}
+.photo-band h2{font-family:var(--display);font-size:clamp(26px,3.4vw,40px);color:#fff;margin:14px 0 14px}
+.photo-band p{color:#f0dfdc;max-width:560px;font-size:15px;line-height:1.8;margin:0 0 22px}
+.photo-band-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+@media(max-width:900px){.photo-band-grid{grid-template-columns:1fr}}
+
+/* ---------- Enunciado de sección con contador ---------- */
+.count-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:6px 14px;font-size:11.5px;font-weight:800;color:var(--red);box-shadow:var(--shadow-xs)}
+.count-pill span{width:7px;height:7px;border-radius:50%;background:var(--red)}
+
+/* Reveal para nuevos bloques */
+.reveal-stagger>*{opacity:0;transform:translateY(20px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.reveal-stagger.is-visible>*{opacity:1;transform:none}
+.reveal-stagger.is-visible>*:nth-child(2){transition-delay:.06s}
+.reveal-stagger.is-visible>*:nth-child(3){transition-delay:.12s}
+.reveal-stagger.is-visible>*:nth-child(4){transition-delay:.18s}
+.reveal-stagger.is-visible>*:nth-child(5){transition-delay:.24s}
+.reveal-stagger.is-visible>*:nth-child(6){transition-delay:.3s}
+.reveal-stagger.is-visible>*:nth-child(7){transition-delay:.36s}
+.reveal-stagger.is-visible>*:nth-child(8){transition-delay:.42s}
+
+/* ---------- Sección de fotos institucionales (inicio) ---------- */
+.photo-section{background:#fbfaf8}
+.photo-section-grid{display:grid;grid-template-columns:1.02fr 1fr;gap:20px;align-items:stretch}
+.photo-lead{position:relative;border-radius:var(--radius-l);overflow:hidden;box-shadow:var(--shadow-m);min-height:340px}
+.photo-lead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-lead-copy{position:absolute;left:0;right:0;bottom:0;padding:20px 22px;color:#fff;
+  background:linear-gradient(180deg,rgba(43,22,26,0),rgba(43,22,26,.88));display:flex;flex-direction:column;gap:4px}
+.photo-lead-copy b{font-family:var(--display);font-size:20px;font-weight:600}
+.photo-lead-copy span{font-size:12.5px;color:#e6d3cf}
+@media(max-width:900px){.photo-section-grid{grid-template-columns:1fr}.photo-lead{min-height:250px}}
