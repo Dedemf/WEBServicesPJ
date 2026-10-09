@@ -2,7 +2,9 @@
 /** Preguntas frecuentes activas. GET ?q= */
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
-$q = mb_substr($_GET['q'] ?? '', 0, 80);
+require_method('GET');
+
+$q = qparam('q', 80);
 $sql = "SELECT id, question, answer FROM preguntas_frecuentes WHERE status = 'activo'";
 $params = [];
 if ($q !== '') { $sql .= " AND (question LIKE ? OR answer LIKE ?)"; array_push($params, "%$q%", "%$q%"); }

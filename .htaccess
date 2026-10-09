@@ -5,6 +5,8 @@
   RewriteEngine On
   # Bloquear carpetas privadas vía web
   RewriteRule ^(config|database)/ - [R=404,L]
+  # Metadatos de control de versiones y dotfiles (.git, .env, .gitignore…)
+  RewriteRule (^|/)\. - [R=404,L]
 </IfModule>
 
 # Bloquear archivos sensibles en esta carpeta y subcarpetas sin .htaccess propio

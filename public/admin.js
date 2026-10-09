@@ -11,6 +11,8 @@ let newsDatabasePromise;
 let isSetup=false;
 let API_MODE=false;
 let CSRF='';
+// El modo local (validación en el navegador) solo se permite en desarrollo (Fase 2, S4).
+let LOCAL_MODE=false;
 async function api(path,options={}){
   const init={credentials:'same-origin',headers:{},...options};
   if(CSRF&&(init.method||'GET').toUpperCase()!=='GET')init.headers['X-CSRF-Token']=CSRF;
@@ -22,13 +24,20 @@ async function api(path,options={}){
 function setBackendStatus(mode){
   const el=document.querySelector('#backend-status');
   if(!el)return;
-  el.classList.remove('checking','online','local');
+  el.classList.remove('checking','online','local','offline');
+  if(mode==='offline'){
+    el.classList.add('offline');
+    el.textContent='Sin conexión con el servidor. Vuelve a intentarlo en unos minutos.';
+    return;
+  }
   el.classList.add(mode);
-  el.innerHTML=mode==='online'
-    ?'<span aria-hidden="true"></span> Conectado a la base de datos'
+  el.textContent=mode==='online'
+    ?'Conectado a la base de datos'
     :mode==='local'
-    ?'<span aria-hidden="true"></span> Modo local: abre con http://localhost/servicios-judiciales/admin.html para usar la base de datos'
-    :'<span aria-hidden="true"></span> Verificando conexión…';
+    ?'Modo local de desarrollo: los datos no se publican'
+    :'Verificando conexión…';
+  const foot=document.querySelector('#admin-footer-note');
+  if(foot)foot.textContent=mode==='online'?'CSJ San Martín · Panel de noticias':'CSJ San Martín · Panel de noticias · Modo local';
 }
 function setLoginMode(){isSetup=false;const t=document.querySelector('#auth-title');if(t)t.textContent='Panel de noticias';const u=document.querySelector('#username');if(u){u.value='';u.readOnly=false}}
 async function detectBackend(){
@@ -38,7 +47,21 @@ async function detectBackend(){
     setBackendStatus('online');
     if(isSetup)setLoginMode();
     return r.user||null;
-  }catch{API_MODE=false;setBackendStatus('local');return null}
+  }catch{
+    API_MODE=false;
+    // Sin servidor no hay autenticación posible: nunca se valida en el navegador.
+    let env='production';
+    try{env=(await api('api/csrf.php')).env||'production'}catch{}
+    LOCAL_MODE=env==='development';
+    if(LOCAL_MODE){
+      setBackendStatus('local');
+    }else{
+      setBackendStatus('offline');
+      const form=document.querySelector('#auth-form');
+      if(form)form.querySelectorAll('button,input').forEach(el=>{el.disabled=true});
+    }
+    return null;
+  }
 }
 function openFeaturedModal(destacadas,onResolve){
   const old=document.querySelector('#featured-modal');
@@ -116,6 +139,13 @@ async function savedNews(){try{const db=await openNewsDatabase();const rows=awai
 async function writeNews(news){const db=await openNewsDatabase();return new Promise((resolve,reject)=>{const transaction=db.transaction('news','readwrite');transaction.objectStore('news').put(news);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error)})}
 async function deleteNews(id){const db=await openNewsDatabase();return new Promise((resolve,reject)=>{const transaction=db.transaction('news','readwrite');transaction.objectStore('news').delete(id);transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error)})}
 async function allNews(){return [defaultStory,...(await savedNews()).filter(n=>n.id!==defaultStory.id)]}
+function localBloqueado(mensaje){
+  if(LOCAL_MODE)return false;
+  const msg=mensaje||'Sin conexión con el servidor. El panel no está disponible en este momento.';
+  const e=document.querySelector('#auth-error');if(e){e.textContent=msg;e.hidden=false}
+  const f=document.querySelector('#form-error');if(f){f.textContent=msg;f.hidden=false}
+  return true;
+}
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function oldAccount(){try{return JSON.parse(localStorage.getItem(LEGACY_AUTH_KEY))}catch{return null}}
 function saveUsers(users){localStorage.setItem(USERS_KEY,JSON.stringify(users))}
@@ -135,6 +165,7 @@ if(API_MODE){
   }catch{apiNewsCache=[]}
   entries=apiNewsCache.slice();
 }else entries=await allNews();
+if(!API_MODE&&!LOCAL_MODE){const box6=document.querySelector('#managed-news');if(box6)box6.innerHTML='<p class="manage-hint">Sin conexión con el servidor.</p>';return}
 document.querySelector('#published-count').textContent=entries.length;const box=document.querySelector('#managed-news');const newsPages=Math.max(1,Math.ceil(entries.length/NEWS_PER_PAGE));if(newsPage>newsPages)newsPage=newsPages;const shownNews=entries.slice((newsPage-1)*NEWS_PER_PAGE,newsPage*NEWS_PER_PAGE);box.innerHTML=entries.length?shownNews.map(n=>`<article class="managed-item"><div>${n.image?`<img src="${escapeHtml(n.image)}" alt="">`:'<span class="managed-thumb">CSJ</span>'}</div><div><h3>${escapeHtml(n.title)}</h3><small>${escapeHtml(n.date)} · ${escapeHtml(n.category)}${n.official?' · <b class="off-badge">Oficial</b>':''}${n.status&&n.status!=='activo'?' · '+escapeHtml(n.status):''}</small><div class="managed-actions"><button type="button" data-edit="${escapeHtml(n.id)}">Editar</button><button type="button" data-delete="${escapeHtml(n.id)}">Eliminar</button></div></div></article>`).join('')+(newsPages>1?`<div class="pager"><button type="button" data-pg="prev" ${newsPage<=1?'disabled':''}>← Anterior</button><span>Página ${newsPage} de ${newsPages}</span><button type="button" data-pg="next" ${newsPage>=newsPages?'disabled':''}>Siguiente →</button></div>`:''):'<p class="manage-hint">Aún no hay noticias publicadas.</p>';box.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{newsPage+=b.dataset.pg==='next'?1:-1;renderManaged()}));box.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>editNews(button.dataset.edit)));box.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',async()=>{if(!confirm('¿Archivar esta noticia? Dejará de verse en el portal.'))return;try{if(API_MODE){const fd=new FormData();fd.append('action','archivar');fd.append('id',button.dataset.delete);await api('api/admin/noticias.php',{method:'POST',body:fd})}else await deleteNews(button.dataset.delete);renderManaged()}catch(e){alert(e.message)}}))}
 async function renderUsers(){if(!currentUser||currentUser.role!=='admin')return;
 let list;
@@ -167,8 +198,9 @@ if(API_MODE){
   showDashboard({id:r.user.id,name:r.user.name,username:r.user.username,role:r.user.role});
   return;
 }
+if(localBloqueado('Sin conexión con el servidor. No se puede iniciar sesión en este momento.'))return;
 const username=document.querySelector('#username').value.trim().toLocaleLowerCase('es');const user=getUsers().find(item=>item.username.toLocaleLowerCase('es')===username);if(!user||!user.active)return showError('Usuario o contraseña incorrectos, o cuenta desactivada.');const hash=user.algorithm==='legacy-sha256'?await legacyHash(password,user.salt):await hashPassword(password,user.salt);if(hash!==user.hash)return showError('Usuario o contraseña incorrectos.');sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:user.id}));showDashboard(user)}catch(e){showError(e.message||'No se pudo validar el acceso. Prueba en un navegador actualizado.')}});
-(async()=>{const remote=await detectBackend();if(remote){showDashboard({id:remote.id,name:remote.name,username:remote.username,role:remote.role});return}try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');const user=session&&getUsers().find(item=>item.id===session.id&&item.active);if(user)showDashboard(user)}catch{}})();
+(async()=>{const remote=await detectBackend();if(remote){showDashboard({id:remote.id,name:remote.name,username:remote.username,role:remote.role});return}if(LOCAL_MODE){try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');const user=session&&getUsers().find(item=>item.id===session.id&&item.active);if(user)showDashboard(user)}catch{}}})();
 document.querySelector('#logout-button').addEventListener('click',async()=>{if(API_MODE){try{const fd=new FormData();fd.append('action','logout');await api('api/auth.php',{method:'POST',body:fd})}catch{}}sessionStorage.removeItem(SESSION_KEY);location.reload()});
 document.querySelector('#tab-news').addEventListener('click',()=>{document.querySelector('#tab-news').classList.add('active');document.querySelector('#tab-news').setAttribute('aria-selected','true');document.querySelector('#tab-users').classList.remove('active');document.querySelector('#tab-users').setAttribute('aria-selected','false');document.querySelector('#news-panel').hidden=false;document.querySelector('#users-panel').hidden=true;var sp=document.querySelector('#services-panel');if(sp)sp.hidden=true;var ts=document.querySelector('#tab-services');if(ts){ts.classList.remove('active');ts.setAttribute('aria-selected','false')}});
 document.querySelector('#tab-users').addEventListener('click',()=>{if(!currentUser||currentUser.role!=='admin')return;document.querySelector('#tab-users').classList.add('active');document.querySelector('#tab-users').setAttribute('aria-selected','true');document.querySelector('#tab-news').classList.remove('active');document.querySelector('#tab-news').setAttribute('aria-selected','false');document.querySelector('#users-panel').hidden=false;document.querySelector('#news-panel').hidden=true;var sp2=document.querySelector('#services-panel');if(sp2)sp2.hidden=true;var ts2=document.querySelector('#tab-services');if(ts2){ts2.classList.remove('active');ts2.setAttribute('aria-selected','false')};renderUsers()});
@@ -180,6 +212,7 @@ if(API_MODE){
   await submitNewsToApi(document.querySelector('#news-featured').checked);
   return;
 }
+if(localBloqueado())return;
 const editId=document.querySelector('#edit-id').value;const photos=editingPhotos;const primaryPhoto=photos[primaryPhotoIndex]||photos[0]||null;const next={id:editId||`news-${Date.now()}`,title:document.querySelector('#news-title').value.trim(),summary:document.querySelector('#news-summary').value.trim(),body:document.querySelector('#news-body').value.trim(),date:document.querySelector('#news-date').value,category:document.querySelector('#news-category').value,photos,primaryPhotoIndex:Math.max(0,primaryPhoto?photos.indexOf(primaryPhoto):0),image:primaryPhoto?.src||'',featured:document.querySelector('#news-featured').checked};await writeNews(next);clearEditor();renderManaged()}catch(err){error.textContent=err.name==='QuotaExceededError'?'El navegador no tiene espacio suficiente para esta galería. Reduce la cantidad o resolución de fotos e inténtalo de nuevo.':err.message||'No se pudo guardar la noticia.';error.hidden=false}finally{button.disabled=false}});
 document.querySelector('#user-form').addEventListener('submit',async event=>{event.preventDefault();const error=document.querySelector('#user-error');error.hidden=true;const name=document.querySelector('#user-name').value.trim();const username=document.querySelector('#new-username').value.trim().toLocaleLowerCase('es');const password=document.querySelector('#new-user-password').value;const role=document.querySelector('#user-role').value;if(!/^[a-z0-9._-]{3,40}$/.test(username)){error.textContent='Usa de 3 a 40 caracteres: letras, números, punto, guion o guion bajo.';error.hidden=false;return}if(password.length<10){error.textContent='La contraseña inicial debe tener al menos 10 caracteres.';error.hidden=false;return}
 if(API_MODE){
@@ -191,6 +224,7 @@ if(API_MODE){
   }catch(e){error.textContent=e.message;error.hidden=false}
   return;
 }
+if(localBloqueado())return;
 const users=getUsers();if(users.some(user=>user.username.toLocaleLowerCase('es')===username)){error.textContent='Ese nombre de usuario ya existe.';error.hidden=false;return}try{const salt=randomSalt();users.push({id:`user-${Date.now()}`,name,username,role,active:true,salt,hash:await hashPassword(password,salt),algorithm:'pbkdf2'});saveUsers(users);clearUserForm();renderUsers()}catch{error.textContent='No se pudo guardar el usuario en este navegador.';error.hidden=false}});
 document.querySelector('#clear-user-form').addEventListener('click',event=>{event.preventDefault();clearUserForm()});
 document.querySelector('#acc-save').addEventListener('click',async()=>{
@@ -204,6 +238,7 @@ document.querySelector('#acc-save').addEventListener('click',async()=>{
       const fd=new FormData();fd.append('action','password');fd.append('current',current);fd.append('new',next);
       await api('api/auth.php',{method:'POST',body:fd});
     }else{
+      if(localBloqueado())return;
       if(!currentUser)throw Error('Sin sesión.');
       const users=getUsers();const u=users.find(x=>x.id===currentUser.id);
       const hash=u.algorithm==='legacy-sha256'?await legacyHash(current,u.salt):await hashPassword(current,u.salt);

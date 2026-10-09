@@ -6,4 +6,4 @@ start_session();
 $u = current_user();
 json_out(['ok' => true, 'user' => $u
     ? ['id' => $u['id'], 'username' => $u['username'], 'name' => $u['display_name'], 'role' => $u['role']]
-    : null, 'csrf' => csrf_token()]);
+    : null, 'csrf' => csrf_token(), 'env' => env('APP_ENV', 'production')]);

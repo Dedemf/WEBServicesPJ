@@ -1,6 +1,8 @@
 # Portal CSJ San Martín · Apache (raíz web = public/)
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Defensa en profundidad: metadatos de control de versiones y dotfiles
+  RewriteRule (^|/)\. - [R=404,L]
   # Forzar HTTPS solo en producción (no en localhost/.test ni tras proxy HTTPS como Cloudflare Tunnel)
   RewriteCond %{HTTP_HOST} !^(localhost|.*\.test|127\.0\.0\.1)(:\d+)?$ [NC]
   RewriteCond %{HTTPS} off

@@ -2,8 +2,9 @@
 /** Sedes activas del distrito judicial. GET ?q= */
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
+require_method('GET');
 
-$q = mb_substr($_GET['q'] ?? '', 0, 80);
+$q = qparam('q', 80);
 
 $sql = "SELECT id, name, address, province_district, hours, mesa_hours, phone, email, map_url, sort_order
         FROM sedes WHERE status = 'activo'";

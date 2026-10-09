@@ -2,11 +2,13 @@
 /** Noticias públicas activas. GET ?q=&id= */
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
+require_method('GET');
 
-$id = mb_substr($_GET['id'] ?? '', 0, 40);
-$q = mb_substr($_GET['q'] ?? '', 0, 80);
+$id = qparam('id', 40);
+$q = qparam('q', 80);
 
 if ($id !== '') {
+    if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/', $id)) json_error('Identificador no válido.', 422);
     $st = pdo()->prepare(
         "SELECT id, title, summary, body, category, image, photos, primary_photo_index,
                 external, video_url, featured, official, published_at AS date
@@ -29,4 +31,5 @@ $st = pdo()->prepare($sql);
 $st->execute($params);
 $rows = $st->fetchAll();
 foreach ($rows as &$r) $r['photos'] = $r['photos'] ? json_decode($r['photos'], true) : [];
+unset($r);
 json_out(['ok' => true, 'data' => $rows]);

@@ -12,3 +12,7 @@ Desktop.ini
 .vscode/
 *.log
 *.tmp
+
+# Logs de errores (nunca versionar)
+/storage/
+
