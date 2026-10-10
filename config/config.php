@@ -120,8 +120,14 @@ function input(string $key, string $default = ''): string {
     static $body = null;
     if ($body === null) {
         $raw = file_get_contents('php://input') ?: '';
-        $body = str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')
-            ? (json_decode($raw, true) ?? []) : $_POST;
+        if (str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
+            $body = json_decode($raw, true);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($body)) {
+                json_error('El cuerpo JSON no es válido.', 400);
+            }
+        } else {
+            $body = $_POST;
+        }
     }
     $v = $body[$key] ?? $default;
     return is_string($v) ? trim($v) : $default;

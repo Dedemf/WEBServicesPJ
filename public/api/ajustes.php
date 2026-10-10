@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
 require_method('GET');
+rate_limit('ajustes', (int) (env('RATE_PUBLICO', '60') ?: 60));
 
 $key = qparam('key', 60);
 if ($key !== '') {

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
 require_method('GET');
+rate_limit('servicios', (int) (env('RATE_PUBLICO', '60') ?: 60));
 
 $cols = 's.slug, s.name, s.summary, s.description, c.slug AS category,
          c.name AS label, s.url, s.link_type, s.icon, s.sort_order, s.featured';
@@ -28,7 +29,12 @@ $q = qparam('q', 80);
 $cat = qparam('categoria', 40) ?: 'todos';
 $allowed = ['todos', 'digital', 'atencion', 'institucional'];
 if (!in_array($cat, $allowed, true)) $cat = 'todos';
-$featured = isset($_GET['destacados']) ? (int) (bool) $_GET['destacados'] : null;
+$featured = null;
+if (isset($_GET['destacados'])) {
+    $value = qparam('destacados', 1);
+    if (!in_array($value, ['0', '1'], true)) json_error('Filtro de destacados no válido.', 422);
+    $featured = (int) $value;
+}
 
 $sql = "SELECT $cols FROM servicios s JOIN categorias c ON c.id = s.category_id
         WHERE s.status = 'activo'";

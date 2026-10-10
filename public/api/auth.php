@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../config/security.php';
 start_session();
 
 $method = $_SERVER['REQUEST_METHOD'];
-$action = input('action', $_GET['action'] ?? '');
+$action = input('action', qparam('action', 40));
 
 if ($method === 'GET' && $action === 'status') {
     $u = current_user();
@@ -21,10 +21,11 @@ if ($method !== 'POST') json_error('Método no permitido.', 405);
 
 if ($action === 'login') {
     $ip = client_ip();
-    if (login_blocked($ip)) {
+    $username = mb_substr(input('username'), 0, 40);
+    rate_limit('login-ip', 10, 300);
+    if (login_blocked($ip, $username)) {
         json_error('Demasiados intentos. Espera 10 minutos.', 429);
     }
-    $username = mb_substr(input('username'), 0, 40);
     $password = input('password');
     if ($username === '' || $password === '') {
         log_attempt($ip, $username, false);

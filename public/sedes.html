@@ -13,7 +13,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500;1,8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261014">
-<script src="app.js?v=20261010" defer></script><script src="mejoras.js?v=20261014" defer></script>
+<link rel="stylesheet" href="portal-ui.css?v=20261009-mobilephoto">
+<script src="app.js?v=20261009-final" defer></script><script src="mejoras.js?v=20261009-final" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -22,7 +23,7 @@
   <div class="wrap header-inner">
     <a class="brand" href="index.html" aria-label="Inicio · CSJ San Martín"><img src="assets/logo-poder-judicial.png" alt="Poder Judicial del Perú, Corte Superior de Justicia de San Martín" width="250" height="68" fetchpriority="high"></a>
     <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">☰</button>
-    <nav class="nav" id="main-nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="nosotros.html">Nosotros</a><a href="servicios.html">Servicios</a><a class="selected" href="sedes.html" aria-current="page">Sedes</a><a href="ayuda.html">Ayuda</a><a href="noticias.html">Noticias</a><a href="contacto.html">Contacto</a><a class="nav-cta" href="admin.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Panel de noticias</span></a>
+    <nav class="nav" id="main-nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="nosotros.html">Nosotros</a><a href="servicios.html">Servicios</a><a class="selected" aria-current="page" href="sedes.html">Sedes</a><a href="ayuda.html">Ayuda</a><a href="noticias.html">Noticias</a><a href="contacto.html">Contacto</a><a class="nav-cta" href="admin.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Panel de noticias</span></a>
     </nav>
   </div>
 </header>
@@ -30,15 +31,17 @@
 <section class="photo-hero" aria-labelledby="sedes-title"><div class="wrap">
   <div class="breadcrumbs"><a href="index.html">Inicio</a><span>/</span> Sedes</div>
   <span class="eyebrow">DIRECTORIO DE SEDES</span>
-  <h1>Encuentra tu sede<br><em>judicial.</em></h1>
+  <h1 id="sedes-title">Encuentra tu sede<br> <em>judicial.</em></h1>
   <p>Las <span data-sedes-count>16</span> sedes del Distrito Judicial de San Martín, repartidas en <span data-sedes-provincias>11</span> provincias de San Martín y Alto Amazonas (Loreto). Direcciones, horarios y mapa de cada una.</p>
-  <div class="stat-strip reveal-stagger">
+  
+
+
+  <div class="photo-hero-shot"><img src="assets/corteportada.jpeg" alt="Fachada de la Sede Central de la Corte Superior de Justicia de San Martín en Moyobamba" width="720" height="480" loading="lazy"></div></div></section><section class="page-statistics" aria-label="Datos de la Corte"><div class="wrap"><div class="stat-strip reveal-stagger">
     <div class="stat-card"><b data-sedes-count>16</b><small>Sedes activas</small></div>
     <div class="stat-card"><b data-sedes-provincias>11</b><small>Provincias</small></div>
     <div class="stat-card"><b>8–5</b><small>Lun a vie</small></div>
     <div class="stat-card"><b>042<br>582080</b><small>Central telefónica</small></div>
-  </div>
-</div></section>
+  </div></div></section>
 
 <section class="section" aria-labelledby="central-title"><div class="wrap">
   <div class="feature-sede reveal">
@@ -48,7 +51,7 @@
       <p>La Sede Central alberga la Presidencia, las Salas Superiores Mixta y Penal, y los juzgados especializados de la capital del departamento. A media cuadra de la Plaza de Armas de Moyobamba.</p>
       <div class="feature-contact">
         <span>ICONPIN Jr. Pedro Canga N° 354, Moyobamba (a media cuadra de la Plaza de Armas)</span>
-        <a href="tel:+51042582080">ICONPHONE (042) 582080 · Central telefónica</a>
+        <a href="tel:+5142582080">ICONPHONE (042) 582080 · Central telefónica</a>
         <a target="_blank" rel="noopener" href="https://maps.google.com/maps?daddr=-6.033722,-76.973858&ll=">ICONMAP Ver ruta en Google Maps</a>
       </div>
       <a class="button button-white" href="contacto.html">Contacto y canales <span aria-hidden="true">→</span></a>
@@ -69,6 +72,7 @@
 
   <label class="search-field" style="max-width:520px"><span aria-hidden="true">⌕</span><input id="sede-search" type="search" placeholder="Busca por sede, dirección o provincia…" aria-label="Buscar sedes" autocomplete="off"></label>
 
+  <div class="section-end" style="padding-top:12px"><span id="sede-results" role="status"></span><button id="reset-sedes" class="button button-outline-dark" type="button">Limpiar filtros</button></div>
   <div class="chip-row" data-sedes-chips role="group" aria-label="Filtrar sedes por provincia"></div>
 
   <div class="sede-grid" data-sedes aria-live="polite"><p class="empty-note">Cargando sedes…</p></div>
@@ -83,7 +87,7 @@
   <div class="map-panel reveal">
     <div>
       <span class="eyebrow"><i class="overline-rule" aria-hidden="true"></i>COBERTURA TERRITORIAL</span>
-      <h2>Justicia en cada<br><em>provincia.</em></h2>
+      <h2>Justicia en cada<br> <em>provincia.</em></h2>
       <p>El distrito judicial abarca las provincias del departamento de San Martín —Moyobamba, Tarapoto, Lamas, Picota, Bellavista, Rioja, El Dorado, Huallaga, Tocache y Mariscal Cáceres— además de la provincia de Alto Amazonas, en Loreto.</p>
       <a class="button button-outline-dark" href="servicios.html?q=competencia-territorial">Ver competencia territorial <span aria-hidden="true">→</span></a>
     </div>
@@ -115,8 +119,11 @@ document.body.setAttribute('data-sedes-custom','1');
     var a=chips?chips.querySelector('.chip[aria-pressed="true"]'):null;
     return a?a.getAttribute('data-province'):'';
   }
+  var dataPromise;
   function cargar(q){
-    fetch('api/sedes.php'+(q?'?q='+encodeURIComponent(q):''),{headers:{'Accept':'application/json'}}).then(function(r){return r.json()}).then(function(j){
+    if(!dataPromise)dataPromise=fetch('api/sedes.php',{headers:{'Accept':'application/json'}}).then(function(r){if(!r.ok)throw new Error('No disponible');return r.json()}).then(function(j){if(!j.ok||!Array.isArray(j.data))throw new Error('Respuesta no válida');return j});
+    dataPromise.then(function(j){
+      q=search?search.value.trim():q;
       var box=document.querySelector('[data-sedes]');
       function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
       var provs=j.provincias||[];
@@ -133,7 +140,8 @@ document.body.setAttribute('data-sedes-custom','1');
         });
       }
       var prov=provinciaActiva();
-      var lista=(j.data||[]).filter(function(s){return !prov||s.province===prov});
+      var lista=(j.data||[]).filter(function(s){return (!prov||s.province===prov)&&[s.name,s.address,s.province_district].join(' ').toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))});
+      document.getElementById('sede-results').textContent=lista.length+' '+(lista.length===1?'sede encontrada':'sedes encontradas');
       box.innerHTML=lista.map(function(s){
         var maps=s.map_url?s.map_url:'https://www.gob.pe/institucion/csjsanmartin/sedes';
         return '<article class="sede-card'+(s.is_central?' is-central':'')+'">'
@@ -146,23 +154,33 @@ document.body.setAttribute('data-sedes-custom','1');
           +'<a class="sede-map" target="_blank" rel="noopener" href="'+esc(maps)+'">Abrir mapa <b aria-hidden="true">↗</b></a></div></article>';
       }).join('')||'<p class="empty-note">Sin coincidencias'+(prov?' en '+esc(prov):'')+'. Prueba con otro término o consulta el <a class="text-link" target="_blank" rel="noopener" href="https://www.gob.pe/institucion/csjsanmartin/sedes">directorio oficial ↗</a></p>';
       var c=document.querySelector('[data-sedes-count]');
-      if(c&&!c.textContent.match(/\d/))c.textContent=String((j.data||[]).length);
+      if(c)c.textContent=String(j.total??j.data.length);
+      document.querySelectorAll('[data-sedes-provincias]').forEach(function(el){el.textContent=String(provs.length)});
     }).catch(function(){
+      dataPromise=null;
       document.querySelector('[data-sedes]').innerHTML='<p class="empty-note">Sin conexión. Consulta el <a class="text-link" target="_blank" rel="noopener" href="https://www.gob.pe/institucion/csjsanmartin/sedes">directorio oficial ↗</a></p>';
     });
   }
   if(search)search.addEventListener('input',function(){cargar(this.value.trim())});
+  document.getElementById('reset-sedes').addEventListener('click',function(){search.value='';chips.querySelectorAll('.chip').forEach(function(chip){chip.setAttribute('aria-pressed','false')});cargar('');search.focus()});
   cargar('');
 })();
 </script>
 <footer class="footer">
   <div class="wrap footer-main">
-    <div class="footer-brand"><img src="assets/logo-poder-judicial.png" alt="Poder Judicial del Perú" width="210" height="57" loading="lazy"><p>Corte Superior de Justicia<br>de San Martín</p></div>
-    <div class="footer-column"><b>Explora</b><a href="nosotros.html">Nosotros</a><a href="servicios.html">Servicios judiciales</a><a class="selected" href="sedes.html" aria-current="page">Sedes</a><a href="ayuda.html">Ayuda</a><a href="noticias.html">Noticias</a><a href="sedes.html">Sedes</a><a href="ayuda.html">Ayuda</a><a href="transparencia.html">Transparencia</a></div>
-    <div class="footer-column"><b>Atención</b><a href="contacto.html">Contacto y sedes</a><a href="https://www.gob.pe/institucion/csjsanmartin/sedes" target="_blank" rel="noopener">Directorio oficial ↗</a><a href="https://www.gob.pe/institucion/csjsanmartin/tramites-y-servicios" target="_blank" rel="noopener">Trámites en Gob.pe ↗</a></div>
-    <div class="footer-seal">PODER JUDICIAL<br><small>DEL PERÚ</small><span>CSJ SAN MARTÍN</span></div>
+    <div class="footer-brand"><a href="index.html" aria-label="Inicio de la Corte"><img src="assets/logo-poder-judicial.png" alt="Poder Judicial del Perú" width="210" height="57" loading="lazy"></a><p class="footer-brand-note">Información, orientación y servicios judiciales al alcance de la ciudadanía.</p></div>
+    <div class="footer-column"><b>Enlaces rápidos</b><a href="index.html">Inicio</a><a href="nosotros.html">Nosotros</a><a href="servicios.html">Servicios</a><a href="sedes.html">Sedes</a><a href="ayuda.html">Ayuda</a><a href="noticias.html">Noticias</a><a href="transparencia.html">Transparencia</a><a href="admin.html">Panel de noticias</a></div>
+    <div class="footer-column"><b>Servicios destacados</b><a href="servicio.html?slug=mesa-de-partes">Mesa de Partes</a><a href="servicio.html?slug=consulta-expedientes">Consulta de Expedientes</a><a href="servicio.html?slug=casilla-electronica">Casilla Electrónica</a><a href="servicio.html?slug=remates-judiciales">Remates Judiciales</a><a href="servicio.html?slug=libro-reclamaciones">Libro de Reclamaciones</a><a href="https://www.gob.pe/institucion/csjsanmartin/tramites-y-servicios" target="_blank" rel="noopener">Trámites en Gob.pe ↗</a></div>
+    <div class="footer-column footer-contact"><b>Atención al ciudadano</b>
+      <a href="contacto.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Jr. Pedro Canga N.º 354<br>Moyobamba, San Martín</span></a>
+      <a href="tel:+5142582080"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 3 3 5-3 3a14 14 0 0 0 6 6l3-3 5 3c0 3-2 5-5 4C9 19 5 15 3 8c-1-3 1-5 4-5Z"/></svg><span>(042) 582080 · Central telefónica</span></a>
+      <a href="sedes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Consulta sedes y horarios</span></a>
+      <a href="https://sgd.pj.gob.pe/mpea/inicio" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg><span>Mesa de Partes Virtual ↗</span></a>
+      <a href="https://www.gob.pe/institucion/csjsanmartin/sedes" target="_blank" rel="noopener">Directorio oficial ↗</a>
+      <a href="https://www.gob.pe/institucion/csjsanmartin/contacto-y-numeros-de-emergencias" target="_blank" rel="noopener">Contacto en Gob.pe ↗</a>
+    </div>
   </div>
-  <div class="wrap footer-bottom"><span>© <span id="year">2026</span> Corte Superior de Justicia de San Martín</span><span>Portal informativo · <a href="privacidad.html">Aviso de privacidad</a> · <a href="https://www.gob.pe/csjsanmartin" target="_blank" rel="noopener">Poder Judicial del Perú</a></span></div>
+  <div class="wrap footer-bottom"><span>© <span id="year">2026</span> Corte Superior de Justicia de San Martín</span><span><a href="privacidad.html">Aviso de privacidad</a> · <a href="https://www.gob.pe/csjsanmartin" target="_blank" rel="noopener">Portal institucional ↗</a></span></div>
 </footer>
 </body>
 </html>

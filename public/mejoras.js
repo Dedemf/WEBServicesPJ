@@ -15,32 +15,13 @@ var ICONS={
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>'
 };
 
-/* 1. Menú móvil */
-var toggle=document.querySelector('.menu-toggle'),nav=document.getElementById('main-nav');
-if(toggle&&nav){
-  toggle.addEventListener('click',function(){
-    var open=nav.classList.toggle('open');
-    toggle.setAttribute('aria-expanded',open?'true':'false');
-    toggle.textContent=open?'✕':'☰';
-  });
-}
-/* 2. Contraste (botón flotante accesible) */
-var contrastBtn=document.querySelector('.contrast-toggle');
-if(!contrastBtn){
-  contrastBtn=document.createElement('button');
-  contrastBtn.type='button';
-  contrastBtn.className='contrast-toggle';
-  contrastBtn.setAttribute('aria-label','Alternar alto contraste');
-  contrastBtn.setAttribute('aria-pressed','false');
-  contrastBtn.innerHTML='<span aria-hidden="true">◐</span>';
-}
-contrastBtn.addEventListener('click',function(){
-  var on=document.body.classList.toggle('high-contrast');
-  contrastBtn.setAttribute('aria-pressed',on?'true':'false');
-  try{localStorage.setItem('csjsm_contrast',on?'1':'0')}catch(e){}
-});
-if(!contrastBtn.isConnected)document.body.appendChild(contrastBtn);
-try{if(localStorage.getItem('csjsm_contrast')==='1'){document.body.classList.add('high-contrast');contrastBtn.setAttribute('aria-pressed','true')}}catch(e){}
+/* 2. Contraste: se respeta la preferencia del sistema (prefers-contrast) y se
+      mantiene la clase .high-contrast para usos internos, sin botón flotante. */
+try{
+  if(localStorage.getItem('csjsm_contrast')==='1'){
+    document.body.classList.add('high-contrast');
+  }
+}catch(e){}
 /* 3. Reveal on scroll */
 var revealEls=document.querySelectorAll('.reveal,.reveal-stagger');
 if(revealEls.length&&'IntersectionObserver' in window){
@@ -63,16 +44,12 @@ function actualizarContadores(j){
     if(!c.textContent.trim())c.textContent=String((j.provincias||[]).length);
   });
 }
-function contarSedes(){
-  fetch('api/sedes.php',{headers:{'Accept':'application/json'}}).then(function(r){return r.json()})
-    .then(function(j){actualizarContadores(j)}).catch(function(){});
-}
 if(document.body.hasAttribute('data-sedes-custom')){
-  contarSedes();
+  // El render de sedes actualiza sus propios contadores.
 }else{
 function sedeCard(s){
   var central=!!s.is_central;
-  var maps=s.map_url?'https://maps.google.com/maps?daddr='+s.map_url.split('daddr=')[1]:'https://www.gob.pe/institucion/csjsanmartin/sedes';
+  var maps=s.map_url?s.map_url:'https://www.gob.pe/institucion/csjsanmartin/sedes';
   return '<article class="sede-card'+(central?' is-central':'')+'" data-province="'+esc(s.province||'')+'">'
     +'<div class="sede-head"><span class="sede-badge" aria-hidden="true">'+esc(initials(s.name))+'</span>'
     +'<div><h3>'+esc(s.name)+'</h3>'
@@ -122,26 +99,20 @@ function filterSedes(){
   });
 }
 
-/* 5. FAQs dinámicas */
+/* FAQs: carga única y filtrado local para evitar respuestas fuera de orden. */
 document.querySelectorAll('[data-faqs]').forEach(function(box){
-  var q=box.getAttribute('data-faqs-q')||'';
-  fetch('api/faqs.php'+(q?'?q='+encodeURIComponent(q):''),{headers:{'Accept':'application/json'}}).then(function(r){return r.json()}).then(function(j){
-    if(!j.ok||!j.data||!j.data.length){box.innerHTML='<p class="empty-note">Preguntas en actualización.</p>';return}
-    box.innerHTML=j.data.map(function(f){
-      return '<details class="faq-item"><summary>'+esc(f.question)+'</summary><p class="faq-body">'+esc(f.answer)+'</p></details>';
-    }).join('');
-  }).catch(function(){box.innerHTML='<p class="empty-note">Sin conexión a la base de datos.</p>'});
+  var search=document.querySelector('[data-faq-search]'),rows=[];
+  function render(){
+    var q=(search?search.value:box.getAttribute('data-faqs-q')||'').trim().toLocaleLowerCase('es');
+    var found=rows.filter(function(f){return (f.question+' '+f.answer).toLocaleLowerCase('es').includes(q)});
+    box.innerHTML=found.map(function(f){return '<details class="faq-item"><summary>'+esc(f.question)+'</summary><p class="faq-body">'+esc(f.answer)+'</p></details>'}).join('')||'<p class="empty-note">'+(q?'Sin resultados para tu búsqueda.':'Preguntas en actualización.')+'</p>';
+  }
+  box.setAttribute('aria-busy','true');
+  fetch('api/faqs.php',{headers:{'Accept':'application/json'}}).then(function(r){if(!r.ok)throw new Error('No disponible');return r.json()}).then(function(j){
+    if(!j.ok||!Array.isArray(j.data))throw new Error('Respuesta no válida');
+    var seen=new Set();
+    rows=j.data.filter(function(f){var key=JSON.stringify([String(f.question||'').trim(),String(f.answer||'').trim()]);if(seen.has(key))return false;seen.add(key);return true});
+    render();if(search)search.addEventListener('input',render);
+  }).catch(function(){box.innerHTML='<p class="empty-note" role="alert">No se pudieron cargar las preguntas. Recarga la página o <a class="text-link" href="contacto.html">contáctanos</a>.</p>'}).finally(function(){box.setAttribute('aria-busy','false')});
 });
-var faqSearch=document.querySelector('[data-faq-search]');
-if(faqSearch){
-  faqSearch.addEventListener('input',function(){
-    var box=document.querySelector('[data-faqs]');if(!box)return;
-    var q=faqSearch.value.trim();
-    fetch('api/faqs.php'+(q?'?q='+encodeURIComponent(q):''),{headers:{'Accept':'application/json'}}).then(function(r){return r.json()}).then(function(j){
-      box.innerHTML=(j.data||[]).map(function(f){
-        return '<details class="faq-item"><summary>'+esc(f.question)+'</summary><p class="faq-body">'+esc(f.answer)+'</p></details>';
-      }).join('')||'<p class="empty-note">Sin resultados para tu búsqueda.</p>';
-    }).catch(function(){});
-  });
-}
 })();

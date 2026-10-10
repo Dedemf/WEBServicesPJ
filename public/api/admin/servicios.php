@@ -8,8 +8,11 @@ require_once __DIR__ . '/../../../config/security.php';
 
 $me = require_role('admin', 'editor');
 $method = $_SERVER['REQUEST_METHOD'];
-$action = $_GET['action'] ?? input('action');
+$action = qparam('action', 40) ?: input('action');
 $db = pdo();
+rate_limit('admin-servicios', (int) (env('RATE_ADMIN', '30') ?: 30));
+require_same_origin();
+rate_limit_purga_probabilistica();
 
 if ($method === 'GET' && $action === 'listar') {
     $st = $db->query(
@@ -48,11 +51,27 @@ if ($action === 'guardar') {
     if (mb_strlen($summary) < 10) json_error('Agrega un resumen descriptivo.', 400);
     if ($url !== '' && !preg_match('#^https://#i', $url)) json_error('La URL debe empezar con https://', 400);
     if ($url === '') { $url = null; $status = 'inactivo'; } // Sin URL validada no se publica
-    $slug = slugify(mb_substr(input('slug'), 0, 60) ?: $name);
+    $existing = null;
     if ($id > 0) {
-        $db->prepare(
+        $lookup = $db->prepare('SELECT slug, link_type FROM servicios WHERE id = ?');
+        $lookup->execute([$id]);
+        $existing = $lookup->fetch();
+        if (!$existing) json_error('Servicio no encontrado.', 404);
+    }
+    // Editing the display name must not invalidate existing links to the ficha.
+    $slug = input('slug') !== ''
+        ? slugify(mb_substr(input('slug'), 0, 60))
+        : ($existing['slug'] ?? slugify($name));
+    if ($existing && input('link_type') === '') $linkType = $existing['link_type'];
+    if ($id > 0) {
+        try {
+            $db->prepare(
             "UPDATE servicios SET slug=?, name=?, summary=?, description=?, requisitos=?, pasos=?, horario=?, contacto=?, category_id=?, url=?, link_type=?, icon=?, sort_order=?, featured=?, status=?, updated_by=? WHERE id=?"
-        )->execute([$slug, $name, $summary, $description ?: null, $requisitos ?: null, $pasos ?: null, $horario ?: null, $contacto ?: null, $categoryId, $url, $linkType, $icon, $order, $featured, $status, $me['id'], $id]);
+            )->execute([$slug, $name, $summary, $description ?: null, $requisitos ?: null, $pasos ?: null, $horario ?: null, $contacto ?: null, $categoryId, $url, $linkType, $icon, $order, $featured, $status, $me['id'], $id]);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) === 1062) json_error('Ya existe un servicio con ese identificador.', 409);
+            throw $e;
+        }
         audit((int) $me['id'], 'actualizar', 'servicios', $id, ['name' => $name, 'status' => $status]);
         json_out(['ok' => true, 'id' => $id]);
     }

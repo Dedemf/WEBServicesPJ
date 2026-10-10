@@ -18,6 +18,14 @@
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
 
+# Subida de muchas fotografías (solo si PHP corre como módulo de Apache).
+# En servidores con PHP-FPM estos valores se fijan en el pool o php.ini.
+<IfModule php_module>
+  php_value upload_max_filesize 32M
+  php_value post_max_size 64M
+  php_value max_file_uploads 300
+</IfModule>
+
 # Bloquear archivos sensibles si alguno llegara aquí
 <FilesMatch "^(\.env|.*\.sql|.*\.log|.*\.md)$">
   Require all denied

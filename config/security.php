@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/ratelimit.php';
 bootstrap_errors();
 
 function start_session(): void {
@@ -67,14 +68,71 @@ function client_ip(): string {
 }
 
 /** Bloquea tras N intentos fallidos recientes. Devuelve true si está bloqueado. */
-function login_blocked(string $ip): bool {
+function login_blocked(string $ip, string $username = ''): bool {
     $max = (int) env('LOGIN_MAX_ATTEMPTS', '5');
     $window = (int) env('LOGIN_BLOCK_SECONDS', '600');
+
+    // Bloqueo por IP
     $st = pdo()->prepare(
         "SELECT COUNT(*) FROM intentos_acceso WHERE ip = ? AND success = 0 AND created_at > (NOW() - INTERVAL {$window} SECOND)"
     );
     $st->execute([$ip]);
-    return ((int) $st->fetchColumn()) >= $max;
+    if (((int) $st->fetchColumn()) >= $max) return true;
+
+    // Bloqueo por usuario (protege también a quien comparte IP con el atacante)
+    if ($username !== '') {
+        $st = pdo()->prepare(
+            "SELECT COUNT(*) FROM intentos_acceso WHERE username = ? AND success = 0 AND created_at > (NOW() - INTERVAL {$window} SECOND)"
+        );
+        $st->execute([mb_substr($username, 0, 40)]);
+        if (((int) $st->fetchColumn()) >= $max) return true;
+    }
+    return false;
+}
+
+/** Purga de intentos de acceso antiguos (retención configurable). */
+function login_purgar_intentos(int $dias = 7): void {
+    pdo()->prepare("DELETE FROM intentos_acceso WHERE created_at < (NOW() - INTERVAL ? DAY)")->execute([$dias]);
+}
+
+/** Extracts an HTTP origin; APP_URL may contain the application's base path. */
+function http_origin(string $url, bool $originHeader = false): ?string {
+    $parts = parse_url(trim($url));
+    if ($parts === false || isset($parts['user']) || isset($parts['pass'])) return null;
+    $scheme = strtolower($parts['scheme'] ?? '');
+    $host = strtolower($parts['host'] ?? '');
+    if (!in_array($scheme, ['http', 'https'], true) || $host === '') return null;
+    if (!filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+        && !filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) return null;
+    if ($originHeader && (!in_array($parts['path'] ?? '', ['', '/'], true)
+        || isset($parts['query']) || isset($parts['fragment']))) return null;
+    $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
+    if ($port < 1 || $port > 65535) return null;
+    return $scheme . '://' . $host . (($scheme === 'https' && $port === 443)
+        || ($scheme === 'http' && $port === 80) ? '' : ':' . $port);
+}
+
+function origin_is_allowed(string $origin, string $appUrl, string $additional = ''): bool {
+    $candidate = http_origin($origin, true);
+    if ($candidate === null) return false;
+    foreach (array_merge([$appUrl], explode(',', $additional)) as $url) {
+        $allowed = http_origin($url);
+        if ($allowed !== null && $candidate === $allowed) return true;
+    }
+    return false;
+}
+
+/** Exact configured origins only; authentication and CSRF remain required. */
+function require_same_origin(): void {
+    $app = env('APP_URL', '');
+    $additional = env('APP_ALLOWED_ORIGINS', '');
+    if ($app === '' && $additional === '') return;
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($origin === '') return; // peticiones same-origin no envían Origin
+    if (!origin_is_allowed($origin, $app, $additional)) {
+        error_log('origen no autorizado: ' . $origin);
+        json_error('Origen no autorizado.', 403);
+    }
 }
 
 function log_attempt(string $ip, string $username, bool $success): void {

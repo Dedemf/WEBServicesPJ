@@ -1,5 +1,27 @@
 # Las subidas son solo imágenes: nada de PHP se ejecuta aquí.
-<FilesMatch "\.php$">
+Options -Indexes
+
+# Neutraliza cualquier ejecución de script en el directorio de subidas.
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi .sh
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phar|pl|py|cgi|sh|htaccess)$">
   Require all denied
 </FilesMatch>
-ForceType application/octet-stream
+
+# Tipos MIME correctos: las fotos deben mostrarse, no descargarse.
+<FilesMatch "\.(jpg|jpeg)$">
+  ForceType image/jpeg
+</FilesMatch>
+<FilesMatch "\.(png)$">
+  ForceType image/png
+</FilesMatch>
+<FilesMatch "\.(webp)$">
+  ForceType image/webp
+</FilesMatch>
+<FilesMatch "\.(gif|avif)$">
+  ForceType image/$1
+</FilesMatch>
+
+# Sin caché de contenido privado subido por editores.
+<IfModule mod_headers.c>
+  Header set Cache-Control "private, max-age=86400"
+</IfModule>

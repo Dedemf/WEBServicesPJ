@@ -8,7 +8,10 @@ require_once __DIR__ . '/../../../config/security.php';
 
 $me = require_role('admin');
 $method = $_SERVER['REQUEST_METHOD'];
-$action = $_GET['action'] ?? input('action');
+$action = qparam('action', 40) ?: input('action');
+rate_limit('admin-usuarios', (int) (env('RATE_ADMIN', '30') ?: 30));
+require_same_origin();
+rate_limit_purga_probabilistica();
 
 if ($method === 'GET' && $action === 'listar') {
     $st = pdo()->query(

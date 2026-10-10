@@ -1,18 +1,28 @@
 <?php
 /**
- * Gestión de noticias. Roles admin y editor. Fotos JPG/PNG/WebP ≤5 MB c/u, máx 6.
- * GET action=listar · POST action=guardar|archivar (multipart para fotos, con X-CSRF-Token)
+ * Gestión de noticias. Roles admin y editor.
+ * Fotos JPG/PNG/WebP ≤5 MB c/u; máximo configurable (NEWS_MAX_PHOTOS, por defecto 100).
+ * Las fotos se suben en lotes para no depender de los límites del servidor:
+ *   POST action=guardar           (primer lote + datos de la noticia)
+ *   POST action=agregar_fotos     (lotes siguientes, misma noticia)
+ *   POST action=destacar|archivar · GET action=listar
  */
 declare(strict_types=1);
 require_once __DIR__ . '/../../../config/security.php';
+require_once __DIR__ . '/../../../config/news-placement.php';
 
 $me = require_role('admin', 'editor');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $db = pdo();
+rate_limit('admin-noticias', (int) (env('RATE_ADMIN', '30') ?: 30));
+require_same_origin();
+rate_limit_purga_probabilistica();
 $upDir = realpath(__DIR__ . '/../../uploads') . DIRECTORY_SEPARATOR . 'noticias';
 if (!is_dir($upDir)) mkdir($upDir, 0755, true);
 define('NEWS_UPDIR', $upDir);
+// Máximo de fotografías por noticia. Configurable en .env (NEWS_MAX_PHOTOS).
+define('NEWS_MAX_PHOTOS', max(1, (int) (env('NEWS_MAX_PHOTOS', '100') ?: 100)));
 
 if ($method === 'GET' && $action === 'listar') {
     $st = $db->query("SELECT * FROM noticias ORDER BY published_at DESC, created_at DESC");
@@ -36,8 +46,30 @@ function youtube_embed(string $url): string {
     json_error('No se reconoció el video de YouTube. Revisa el enlace.', 400);
 }
 
-function guardar_fotos(array $files): array {
+/** Carpeta de fotos de una noticia (una carpeta por noticia, para mantener el orden). */
+function news_photo_dir(string $id): string {
+    $safe = preg_replace('/[^A-Za-z0-9_-]/', '', $id);
+    $dir = NEWS_UPDIR . DIRECTORY_SEPARATOR . $safe;
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    return $dir;
+}
+
+/** Borra una carpeta de fotos y su contenido (uso interno si falla el guardado). */
+function news_remove_dir(string $dir): void {
+    if (!is_dir($dir)) return;
+    foreach (glob($dir . DIRECTORY_SEPARATOR . '*') ?: [] as $f) { if (is_file($f)) @unlink($f); }
+    @rmdir($dir);
+}
+
+/**
+ * Guarda las fotos recibidas y devuelve tambien cuantas se rechazaron,
+ * para informar al editor en lugar de descartarlas en silencio.
+ * $huecos = espacio libre que queda en la noticia.
+ */
+function guardar_fotos(array $files, string $id, int $huecos): array {
+    $dir = news_photo_dir($id);
     $out = [];
+    $rechazadas = 0;
     $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
     $items = [];
     if (isset($files['name']) && is_array($files['name'])) {
@@ -45,39 +77,36 @@ function guardar_fotos(array $files): array {
             $items[] = ['name' => $n, 'type' => $files['type'][$i] ?? '', 'tmp_name' => $files['tmp_name'][$i] ?? '', 'error' => $files['error'][$i] ?? 4, 'size' => $files['size'][$i] ?? 0];
         }
     }
-    foreach (array_slice($items, 0, 6) as $f) {
-        if (($f['error'] ?? 4) !== UPLOAD_ERR_OK) continue;
-        if (($f['size'] ?? 0) > 5 * 1024 * 1024) continue;
+    foreach ($items as $f) {
+        if (count($out) >= $huecos) { $rechazadas++; continue; }
+        if (($f['error'] ?? 4) !== UPLOAD_ERR_OK) { $rechazadas++; error_log('foto rechazada (codigo ' . $f['error'] . ') noticia=' . $id . ' ip=' . client_ip()); continue; }
+        if (($f['size'] ?? 0) > 5 * 1024 * 1024 || ($f['size'] ?? 0) <= 0) { $rechazadas++; continue; }
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($f['tmp_name']);
-        if (!isset($map[$mime])) continue;
-        if (!@getimagesize($f['tmp_name'])) continue; // contenido realmente imagen
+        if (!isset($map[$mime])) { $rechazadas++; error_log('foto rechazada (mime ' . $mime . ') noticia=' . $id . ' ip=' . client_ip()); continue; }
+        if (!@getimagesize($f['tmp_name'])) { $rechazadas++; continue; }
         $name = bin2hex(random_bytes(12)) . '.' . $map[$mime];
-        if (!move_uploaded_file($f['tmp_name'], NEWS_UPDIR . DIRECTORY_SEPARATOR . $name)) continue;
-        $out[] = ['src' => 'uploads/noticias/' . $name];
+        if (!move_uploaded_file($f['tmp_name'], $dir . DIRECTORY_SEPARATOR . $name)) { $rechazadas++; continue; }
+        @chmod($dir . DIRECTORY_SEPARATOR . $name, 0644);
+        $out[] = ['src' => 'uploads/noticias/' . $id . '/' . $name];
     }
-    return $out;
+    return ['fotos' => $out, 'rechazadas' => $rechazadas];
 }
 
-function destacadas(PDO $db, string $excepto = ''): array {
-    $sql = "SELECT id, title, published_at FROM noticias WHERE status = 'activo' AND featured = 1";
-    $params = [];
-    if ($excepto !== '') { $sql .= " AND id <> ?"; $params[] = $excepto; }
-    $sql .= " ORDER BY published_at DESC";
-    $st = $db->prepare($sql);
-    $st->execute($params);
-    return $st->fetchAll();
+/* Acepta un id de noticia con formato valido. */
+function news_id_valido(string $id): bool {
+    return (bool) preg_match('/^[A-Za-z0-9_-]{1,40}$/', $id);
 }
 
 if ($action === 'destacar') {
     $id = mb_substr(trim($_POST['id'] ?? ''), 0, 40);
-    $on = ($_POST['featured'] ?? '') === '1' ? 1 : 0;
+    $on = news_position($_POST['featured'] ?? '0');
     if ($id === '') json_error('ID inválido.', 400);
-    if ($on === 1 && count(destacadas($db, $id)) >= 3) {
-        json_out(['ok' => false, 'error' => 'Ya hay 3 destacadas.', 'destacadas' => destacadas($db, $id)], 409);
-    }
+    begin_news_placement($db);
+    check_news_placement($db, $id, $on);
     $db->prepare("UPDATE noticias SET featured = ?, updated_by = ? WHERE id = ?")->execute([$on, $me['id'], $id]);
     audit((int) $me['id'], $on ? 'destacar' : 'quitar-destacado', 'noticias', null, ['id' => $id]);
+    $db->commit();
     json_out(['ok' => true]);
 }
 
@@ -94,38 +123,94 @@ if ($action === 'guardar') {
     if (mb_strlen($summary) < 10) json_error('Agrega un resumen.', 400);
     if ($body === '') json_error('El contenido está vacío.', 400);
     if ($external !== '' && !preg_match('#^https://#i', $external)) json_error('El enlace externo debe usar https://', 400);
-    $featured = ($_POST['featured'] ?? '') === '1' ? 1 : 0;
+    $featured = news_position($_POST['featured'] ?? '0');
+    $replaceId = $in('replace_featured_id', 40);
     $status = in_array($_POST['status'] ?? '', ['activo', 'inactivo', 'archivado'], true) ? $_POST['status'] : 'activo';
-    if ($featured === 1 && count(destacadas($db, $id)) >= 3) {
-        json_out(['ok' => false, 'error' => 'Ya hay 3 noticias destacadas en portada.', 'destacadas' => destacadas($db, $id)], 409);
+    $date = $in('published_at', 10);
+    if ($date === '') $date = date('Y-m-d');
+    $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date) {
+        json_error('La fecha de publicación no es válida.', 422);
     }
-    $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['published_at'] ?? '') ? $_POST['published_at'] : date('Y-m-d');
     $primary = max(0, (int) ($_POST['primary_photo_index'] ?? 0));
 
+    // El id se resuelve antes de guardar fotos: cada noticia tiene su carpeta.
+    $esNueva = $id === '';
+    if ($esNueva) $id = 'n' . date('YmdHis') . bin2hex(random_bytes(3));
+    if (!news_id_valido($id)) json_error('Identificador de noticia no válido.', 422);
+    begin_news_placement($db);
+    check_news_placement($db, $id, $status === 'activo' ? $featured : 0, $replaceId);
+
     $existing = [];
-    if ($id !== '') {
+    if (!$esNueva) {
         $st = $db->prepare("SELECT photos, image FROM noticias WHERE id = ?");
         $st->execute([$id]);
         $row = $st->fetch();
-        if ($row) $existing = $row['photos'] ? json_decode($row['photos'], true) : [];
+        if ($row) $existing = $row['photos'] && is_array(json_decode($row['photos'], true)) ? json_decode($row['photos'], true) : [];
     }
+    // Las conservadas se mantienen en el orden en que llegan del panel.
     $keep = json_decode($_POST['keep_photos'] ?? '[]', true);
-    $kept = is_array($keep) ? array_values(array_filter($existing, fn($p, $i) => in_array($i, array_map('intval', $keep), true), ARRAY_FILTER_USE_BOTH)) : $existing;
-    $new = isset($_FILES['photos']) ? guardar_fotos($_FILES['photos']) : [];
-    $photos = array_values(array_slice(array_merge($kept, $new), 0, 6));
+    $kept = is_array($keep)
+        ? array_values(array_filter(array_map(fn($i) => $existing[$i] ?? null, array_map('intval', $keep)), fn($p) => $p !== null))
+        : $existing;
+    $huecos = max(0, NEWS_MAX_PHOTOS - count($kept));
+    $new = isset($_FILES['photos']) ? guardar_fotos($_FILES['photos'], $id, $huecos) : ['fotos' => [], 'rechazadas' => 0];
+    $photos = array_values(array_slice(array_merge($kept, $new['fotos']), 0, NEWS_MAX_PHOTOS));
     $image = $photos[$primary]['src'] ?? $photos[0]['src'] ?? ($existing[0]['src'] ?? null);
 
-    if ($id === '') $id = 'n' . date('YmdHis') . bin2hex(random_bytes(3));
-    $db->prepare(
-        "INSERT INTO noticias (id, title, summary, body, category, image, photos, primary_photo_index, external, video_url, featured, official, status, published_at, created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE title=VALUES(title), summary=VALUES(summary), body=VALUES(body), category=VALUES(category),
-           image=VALUES(image), photos=VALUES(photos), primary_photo_index=VALUES(primary_photo_index), external=VALUES(external),
-           video_url=VALUES(video_url), featured=VALUES(featured), status=VALUES(status), published_at=VALUES(published_at), updated_by=VALUES(updated_by)"
-    )->execute([$id, $title, $summary, $body, $category, $image, json_encode($photos, JSON_UNESCAPED_UNICODE), $primary,
-        $external ?: null, $video ?: null, $featured, $status, $date, $me['id'], $me['id']]);
-    audit((int) $me['id'], 'guardar', 'noticias', null, ['id' => $id, 'title' => $title]);
-    json_out(['ok' => true, 'id' => $id]);
+    try {
+        replace_news_placement($db, $replaceId, $status === 'activo' ? $featured : 0, (int) $me['id']);
+        $db->prepare(
+            "INSERT INTO noticias (id, title, summary, body, category, image, photos, primary_photo_index, external, video_url, featured, official, status, published_at, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE title=VALUES(title), summary=VALUES(summary), body=VALUES(body), category=VALUES(category),
+               image=VALUES(image), photos=VALUES(photos), primary_photo_index=VALUES(primary_photo_index), external=VALUES(external),
+               video_url=VALUES(video_url), featured=VALUES(featured), status=VALUES(status), published_at=VALUES(published_at), updated_by=VALUES(updated_by)"
+        )->execute([$id, $title, $summary, $body, $category, $image, json_encode($photos, JSON_UNESCAPED_UNICODE), $primary,
+            $external ?: null, $video ?: null, $featured, $status, $date, $me['id'], $me['id']]);
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        if ($esNueva) news_remove_dir(news_photo_dir($id)); // no dejar fotos huérfanas
+        throw $e;
+    }
+    audit((int) $me['id'], $esNueva ? 'crear' : 'guardar', 'noticias', null, ['id' => $id, 'title' => $title, 'fotos' => count($photos)]);
+    $db->commit();
+    json_out([
+        'ok' => true, 'id' => $id, 'fotos' => count($photos), 'rechazadas' => $new['rechazadas'],
+        'max_fotos' => NEWS_MAX_PHOTOS, 'pendientes' => max(0, NEWS_MAX_PHOTOS - count($photos)),
+    ]);
+}
+
+/**
+ * Lotes adicionales de fotos para una noticia ya creada.
+ * El panel envía una petición por lote para no depender de los límites del servidor.
+ */
+if ($action === 'agregar_fotos') {
+    $id = mb_substr(trim($_POST['id'] ?? ''), 0, 40);
+    if ($id === '' || !news_id_valido($id)) json_error('Identificador de noticia no válido.', 422);
+    $primary = max(0, (int) ($_POST['primary_photo_index'] ?? 0));
+
+    $st = $db->prepare("SELECT photos, image FROM noticias WHERE id = ?");
+    $st->execute([$id]);
+    $row = $st->fetch();
+    if (!$row) json_error('Noticia no encontrada.', 404);
+    $existing = $row['photos'] && is_array(json_decode($row['photos'], true)) ? json_decode($row['photos'], true) : [];
+
+    $huecos = max(0, NEWS_MAX_PHOTOS - count($existing));
+    if ($huecos === 0) {
+        json_out(['ok' => false, 'error' => 'La noticia ya alcanzó el máximo de fotografías permitido.', 'fotos' => count($existing), 'max_fotos' => NEWS_MAX_PHOTOS, 'pendientes' => 0], 409);
+    }
+    $new = isset($_FILES['photos']) ? guardar_fotos($_FILES['photos'], $id, $huecos) : ['fotos' => [], 'rechazadas' => 0];
+    $photos = array_values(array_slice(array_merge($existing, $new['fotos']), 0, NEWS_MAX_PHOTOS));
+    $image = $photos[$primary]['src'] ?? ($row['image'] ?: ($photos[0]['src'] ?? null));
+
+    $db->prepare("UPDATE noticias SET photos = ?, image = ?, primary_photo_index = ?, updated_by = ? WHERE id = ?")
+        ->execute([json_encode($photos, JSON_UNESCAPED_UNICODE), $image, min($primary, max(0, count($photos) - 1)), $me['id'], $id]);
+    audit((int) $me['id'], 'agregar-fotos', 'noticias', null, ['id' => $id, 'nuevas' => count($new['fotos'])]);
+    json_out([
+        'ok' => true, 'id' => $id, 'fotos' => count($photos), 'rechazadas' => $new['rechazadas'],
+        'max_fotos' => NEWS_MAX_PHOTOS, 'pendientes' => max(0, NEWS_MAX_PHOTOS - count($photos)),
+    ]);
 }
 
 if ($action === 'archivar') {

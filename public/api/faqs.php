@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
 require_method('GET');
+rate_limit('faqs', (int) (env('RATE_PUBLICO', '60') ?: 60));
 
 $q = qparam('q', 80);
 $sql = "SELECT id, question, answer FROM preguntas_frecuentes WHERE status = 'activo'";

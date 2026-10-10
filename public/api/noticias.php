@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/security.php';
 require_method('GET');
+rate_limit('noticias', (int) (env('RATE_PUBLICO', '60') ?: 60));
 
 $id = qparam('id', 40);
 $q = qparam('q', 80);

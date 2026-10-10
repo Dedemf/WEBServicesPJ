@@ -74,6 +74,9 @@ function init(){
     document.getElementById('svc-form-title').textContent='Nuevo servicio';});
   document.getElementById('service-form').addEventListener('submit',function(e){
     e.preventDefault();
+    var button=e.currentTarget.querySelector('button[type="submit"]');
+    if(button.disabled)return;
+    button.disabled=true;
     var err=document.getElementById('svc-error');err.hidden=true;
     var fd=new FormData();
     fd.append('action','guardar');
@@ -81,14 +84,15 @@ function init(){
       var map={id:'svc-id',name:'svc-name',summary:'svc-summary',description:'svc-desc',category_id:'svc-category',url:'svc-url',icon:'svc-icon',sort_order:'svc-order',status:'svc-status',requisitos:'svc-req',pasos:'svc-steps',horario:'svc-hours',contacto:'svc-contact'};
       fd.append(k==='category_id'?'category_id':k, document.getElementById(map[k]).value);
     });
-    fd.append('link_type','externo');
+    var current=rows.find(function(s){return String(s.id)===document.getElementById('svc-id').value});
+    fd.append('link_type',current?current.link_type:'externo');
     fd.append('featured',document.getElementById('svc-featured').checked?'1':'0');
-    fd.append('slug','');
+    fd.append('slug',current?current.slug:'');
     fetch('api/admin/servicios.php',{method:'POST',credentials:'same-origin',headers:headers(),body:fd}).then(function(r){return r.json()}).then(function(j){
       if(!j.ok)throw new Error(j.error||'Error');
       document.getElementById('service-form').reset();document.getElementById('svc-id').value='';
       document.getElementById('svc-form-title').textContent='Nuevo servicio';load();
-    }).catch(function(ex){err.textContent=ex.message;err.hidden=false});
+    }).catch(function(ex){err.textContent=ex.message;err.hidden=false}).finally(function(){button.disabled=false});
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
