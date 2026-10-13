@@ -10,6 +10,14 @@ bootstrap_errors();
 
 function start_session(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
+    // Endurecimiento base (funciona sin hosting: no depende del dominio).
+    @ini_set('session.use_strict_mode', '1');
+    @ini_set('session.use_only_cookies', '1');
+    @ini_set('session.use_trans_sid', '0');
+    @ini_set('session.cookie_httponly', '1');
+    @ini_set('session.sid_bits_per_character', '6');
+    @ini_set('session.sid_length', '48');
+    @ini_set('session.gc_maxlifetime', '1800');
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     session_set_cookie_params([
@@ -21,12 +29,34 @@ function start_session(): void {
     ]);
     session_start();
     $timeout = (int) env('SESSION_TIMEOUT', '1800');
-    if (isset($_SESSION['last_activity']) && time() - $_SESSION['last_activity'] > $timeout) {
+    if ($timeout < 300) $timeout = 300;
+    if ($timeout > 7200) $timeout = 7200;
+    // Expiración por inactividad + tiempo absoluto máximo (12h) + fijación de agente.
+    $now = time();
+    if (isset($_SESSION['last_activity']) && $now - $_SESSION['last_activity'] > $timeout) {
+        session_unset();
+        session_destroy();
+        session_start();
+    } elseif (isset($_SESSION['created_at']) && $now - $_SESSION['created_at'] > 43200) {
+        session_regenerate_id(true);
+        $_SESSION['created_at'] = $now;
+    }
+    $ua = substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 255);
+    $uaHash = hash('sha256', $ua);
+    if (isset($_SESSION['ua_hash']) && !hash_equals($_SESSION['ua_hash'], $uaHash)) {
+        // Posible robo de sesión: cerrar.
         session_unset();
         session_destroy();
         session_start();
     }
-    $_SESSION['last_activity'] = time();
+    if (!isset($_SESSION['created_at'])) $_SESSION['created_at'] = $now;
+    $_SESSION['ua_hash'] = $uaHash;
+    $_SESSION['last_activity'] = $now;
+    // Regeneración periódica cada 15 min para sesiones autenticadas.
+    if (!empty($_SESSION['uid']) && (!isset($_SESSION['regenerated_at']) || $now - $_SESSION['regenerated_at'] > 900)) {
+        session_regenerate_id(true);
+        $_SESSION['regenerated_at'] = $now;
+    }
 }
 
 function current_user(): ?array {
@@ -64,7 +94,29 @@ function check_csrf(): void {
 }
 
 function client_ip(): string {
-    return preg_replace('/[^0-9a-fA-F:., ]/', '', $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $remote = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    // Solo se confía en cabeceras de proxy si la IP remota es un proxy conocido.
+    // Configura TRUSTED_PROXIES="1.2.3.4,10.0.0.0/8" en .env cuando tengas hosting/CDN.
+    $trusted = array_filter(array_map('trim', explode(',', env('TRUSTED_PROXIES', ''))));
+    $isTrusted = false;
+    foreach ($trusted as $t) {
+        if ($t !== '' && $remote === $t) { $isTrusted = true; break; }
+        // Soporte CIDR simple (IPv4).
+        if (str_contains($t, '/') && filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            [$net, $bits] = array_pad(explode('/', $t, 2), 2, '32');
+            $bits = max(0, min(32, (int) $bits));
+            if ($bits > 0 && (ip2long($remote) >> (32 - $bits)) === (ip2long($net) >> (32 - $bits))) { $isTrusted = true; break; }
+        }
+    }
+    if ($isTrusted) {
+        $candidate = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
+        if ($candidate === '') {
+            $xff = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
+            $candidate = trim(explode(',', $xff)[0] ?? '');
+        }
+        if (filter_var($candidate, FILTER_VALIDATE_IP)) return $candidate;
+    }
+    return preg_replace('/[^0-9a-fA-F:., ]/', '', $remote);
 }
 
 /** Bloquea tras N intentos fallidos recientes. Devuelve true si está bloqueado. */

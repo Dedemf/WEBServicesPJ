@@ -1,0 +1,44 @@
+.central-phone-stat a{display:block;color:var(--red);font-family:var(--ui);font-weight:700;font-size:clamp(17px,2vw,25px);line-height:1.35;white-space:nowrap;letter-spacing:-.025em;margin-bottom:6px}
+.sede-total{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;line-height:1.2;white-space:nowrap}
+.sede-total i{width:7px;height:7px;background:var(--red);border-radius:50%;flex:none}
+.sedes-page .sede-total span,.sedes-page .sede-total strong{display:inline;width:auto;height:auto;background:none;border-radius:0;font-size:12px;line-height:1.2}
+.sedes-page .sede-filter-actions{margin-top:16px;padding:0 0 20px;gap:16px;align-items:center}
+.sedes-page .chip-row{margin-top:0;margin-bottom:26px;gap:10px}
+.sedes-page .search-field{width:100%}
+.sede-official-photo{margin:-22px -22px 20px;overflow:hidden;background:#f6f3f4}
+.sede-official-photo img{display:block;width:100%;height:180px;object-fit:cover}
+.sede-official-photo figcaption{padding:9px 14px;font-size:10px;line-height:1.5;background:#faf7f8;color:var(--muted)}
+.sede-photo-unavailable{display:flex;align-items:center;justify-content:center;min-height:180px;margin:-22px -22px 20px;background:linear-gradient(135deg,#f8f5f6,#eee8eb);color:#747080;font-size:12px}
+.sedes-page .sede-card{overflow:hidden;border-color:#e6e3e8;border-radius:14px;background:#fff;gap:12px;box-shadow:0 3px 14px #26314a05}
+.sedes-page .sede-card:before{display:none}
+.sedes-page .sede-card.is-central{background:#fff;border-color:#d7bac4}
+.sedes-page .sede-card:hover{transform:translateY(-2px);border-color:#ccb6c0;box-shadow:0 8px 24px #26314a0c}
+.sedes-page .sede-head{min-height:58px;align-items:flex-start;gap:12px}
+.sedes-page .sede-head h3{font-size:15px;line-height:1.45;font-weight:700;color:#1c2940}
+.sedes-page .sede-badge{width:38px;height:38px;border-radius:10px;background:#f8f0f3;font-family:var(--ui);font-size:12px;border:0}
+.sedes-page .sede-addr{font-size:12px;line-height:1.7;min-height:42px;color:#4d5b70}
+.sedes-page .sede-meta{font-size:11px;line-height:1.5}
+.sedes-page .sede-card svg{display:block;width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;flex:0 0 16px;aspect-ratio:1}
+.sedes-page .sede-hours{background:#f8f9fb;padding:12px;border-radius:9px;gap:7px}
+.sedes-page .sede-hours span{font-size:10px;line-height:1.5;display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px}
+.sedes-page .sede-hours b{font-size:10px;font-weight:700}
+.sedes-page .sede-foot{margin-top:auto;padding-top:14px;border-top:1px solid #edeaf0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.sedes-page .sede-tel{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.4;font-weight:700;white-space:nowrap}
+.sedes-page .sede-map{justify-self:start;font-size:11px;min-height:36px;border-radius:8px;padding:8px 12px;border-width:1px}
+.sede-contact-data{display:grid;gap:5px;max-width:100%}
+.sede-contact-data small{font-size:11px;color:var(--muted);line-height:1.5}
+.sede-extension{display:flex;align-items:center;gap:9px;margin-top:5px;min-height:30px}
+.sede-extension strong{padding:5px 8px;border-radius:6px;background:#f7edf1;color:#83102d;font-family:var(--ui);font-size:12px;line-height:1.3;flex:none}
+.sede-extension span{font-size:11px;line-height:1.5;color:#526077}
+.sedes-page .sede-official-photo{margin-bottom:4px}
+.sedes-page .sede-official-photo figcaption{min-height:38px;display:flex;align-items:center;background:#faf9fb;font-size:9px}
+.sedes-page .sede-photo-unavailable{min-height:218px;margin-bottom:4px;font-size:11px;background:#f5f3f6}
+.sede-contact-data>b{font-family:var(--ui);color:var(--ink);font-size:14px}
+.sede-source{font-size:11px;color:var(--red);margin-top:3px}
+.geographic-map{min-width:0;display:grid;gap:12px}
+.geographic-map label{font-size:12px;font-weight:700;color:var(--ink)}
+.geographic-map select{width:100%;padding:12px;border:1px solid #dfd5d9;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.geographic-map iframe{width:100%;height:430px;border:1px solid #e2dce0;border-radius:10px;background:#fff}
+.sedes-page .geographic-map p{font-size:11px;line-height:1.6;margin:0}
+.sedes-page .map-panel{align-items:center;gap:36px}
+@media(max-width:760px){.central-phone-stat a{font-size:18px}.sedes-page .sede-filter-actions{padding-bottom:22px}.sedes-page .section-head{gap:18px;flex-wrap:wrap}.sede-total{align-self:flex-start}.geographic-map iframe{height:350px}.sedes-page .map-panel{padding:24px;gap:24px}.sede-official-photo,.sede-photo-unavailable{margin-left:-22px;margin-right:-22px}}

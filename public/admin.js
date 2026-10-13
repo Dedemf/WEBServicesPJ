@@ -120,63 +120,152 @@ function buildNewsFormData(featured,id,fotos,replaceId=''){
   (fotos||editingPhotos.filter(p=>p.file).map(p=>p.file)).forEach(f=>fd.append('photos[]',f));
   return fd;
 }
-function buildFotosFormData(id,fotos){
+function buildFotosFormData(id,fotos,primaryIdx){
   const fd=new FormData();
   fd.append('id',id);
   fd.append('action','agregar_fotos');
-  fd.append('primary_photo_index',String(Math.max(0,Math.min(primaryPhotoIndex,editingPhotos.length-1))));
+  const pi=primaryIdx!==undefined?primaryIdx:String(Math.max(0,Math.min(primaryPhotoIndex,editingPhotos.length-1)));
+  fd.append('primary_photo_index',pi);
   fotos.forEach(f=>fd.append('photos[]',f));
+  return fd;
+}
+/* ---- Toasts lado derecho + subida en segundo plano ---- */
+let activeUploadToastId=null;
+function toastStack(){let s=document.querySelector('#toast-stack');if(!s){s=document.createElement('div');s.id='toast-stack';s.className='toast-stack';s.setAttribute('aria-live','polite');document.body.appendChild(s)}return s}
+function showToast(kind,title,msg,opts={}){
+  const stack=toastStack();
+  const id='t'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+  const el=document.createElement('div');
+  el.className='toast is-'+kind;el.id=id;el.setAttribute('role','status');
+  const icon=kind==='success'?'✓':kind==='error'?'!':kind==='uploading'?'↻':'i';
+  el.innerHTML=`<span class="toast-icon" aria-hidden="true">${icon}</span><div class="toast-body"><p class="toast-title">${escapeHtml(title)}</p><p class="toast-msg">${escapeHtml(msg)}</p>${opts.progress?'<div class="toast-bar"><i></i></div>':''}</div><button type="button" class="toast-close" aria-label="Cerrar aviso">×</button>`;
+  el.querySelector('.toast-close').addEventListener('click',()=>dismissToast(id));
+  stack.appendChild(el);
+  while(stack.children.length>4)stack.firstChild.remove();
+  if(kind==='success'||(opts.auto!==false&&kind!=='uploading'))setTimeout(()=>dismissToast(id),opts.ms||6000);
+  return id;
+}
+function updateToast(id,msg,pct){
+  const el=id&&document.getElementById(id);
+  if(!el)return;
+  if(msg!==undefined&&msg!==null){const m=el.querySelector('.toast-msg');if(m)m.textContent=msg}
+  if(pct!==undefined&&pct!==null){const b=el.querySelector('.toast-bar>i');if(b)b.style.width=Math.max(0,Math.min(100,pct))+'%'}
+}
+function resolveToast(id,kind,title,msg,ms){
+  const el=id&&document.getElementById(id);
+  if(!el)return showToast(kind,title,msg,{ms});
+  el.className='toast is-'+kind;
+  const icons={success:'✓',error:'!',info:'i',uploading:'↻'};
+  const ic=el.querySelector('.toast-icon');if(ic)ic.textContent=icons[kind]||'i';
+  const t=el.querySelector('.toast-title');if(t)t.textContent=title;
+  const m=el.querySelector('.toast-msg');if(m)m.textContent=msg;
+  const bar=el.querySelector('.toast-bar');if(kind==='success'&&bar){const i=bar.querySelector('i');if(i)i.style.width='100%'}
+  if(kind!=='uploading')setTimeout(()=>dismissToast(id),ms||6000);
+}
+function dismissToast(id){const el=id&&document.getElementById(id);if(!el)return;el.classList.add('out');setTimeout(()=>el.remove(),320)}
+function snapshotNewsForm(featured){
+  return {
+    editId:document.querySelector('#edit-id').value||'',
+    title:document.querySelector('#news-title').value.trim(),
+    summary:document.querySelector('#news-summary').value.trim(),
+    body:document.querySelector('#news-body').value.trim(),
+    published_at:document.querySelector('#news-date').value,
+    category:document.querySelector('#news-category').value,
+    video:document.querySelector('#news-video').value.trim(),
+    featured:featured,
+    primaryPhotoIndex:primaryPhotoIndex,
+    keep:editingPhotos.filter(p=>p.serverIndex>=0&&!p.file).map(p=>p.serverIndex),
+    nuevas:editingPhotos.filter(p=>p.file).map(p=>p.file),
+    totalPhotos:editingPhotos.length
+  };
+}
+function buildNewsFormDataFromSnapshot(snap,fotos,featured,replaceId=''){
+  const fd=new FormData();
+  if(snap.editId)fd.append('id',snap.editId);
+  fd.append('action','guardar');
+  fd.append('title',snap.title);
+  fd.append('summary',snap.summary);
+  fd.append('body',snap.body);
+  fd.append('published_at',snap.published_at);
+  fd.append('category',snap.category);
+  fd.append('featured',String(featured));
+  if(replaceId)fd.append('replace_featured_id',replaceId);
+  fd.append('video',snap.video);
+  fd.append('status','activo');
+  fd.append('primary_photo_index',String(Math.max(0,Math.min(snap.primaryPhotoIndex,Math.max(0,snap.totalPhotos-1)))));
+  fd.append('keep_photos',JSON.stringify(snap.keep));
+  (fotos||snap.nuevas).forEach(f=>fd.append('photos[]',f));
   return fd;
 }
 function progresoSubida(texto){
   const info=document.querySelector('#image-optimization-info');
   if(info)info.textContent=texto;
+  if(activeUploadToastId)updateToast(activeUploadToastId,texto,null);
 }
-async function submitNewsToApi(featured,replaceId=''){
-  const nuevas=editingPhotos.filter(p=>p.file).map(p=>p.file);
-  if(nuevas.length>MAX_FOTOS){
-    const m=document.querySelector('#form-error');
-    m.textContent=`Seleccionaste ${nuevas.length} fotos y el máximo es ${MAX_FOTOS} por noticia. Quita ${nuevas.length-MAX_FOTOS} y vuelve a intentarlo.`;
-    m.hidden=false;
-    return;
-  }
+/* Sube la noticia sin bloquear el panel: el formulario se libera de inmediato
+   y el avance + resultado se muestran en un toast al lado derecho. */
+async function uploadNewsBackground(snap,featured,toastId,replaceId=''){
+  activeUploadToastId=toastId;
+  const nuevas=snap.nuevas||[];
+  let id=null,totalFotos=0,rechazadas=0;
   try{
-    const info=document.querySelector('#image-optimization-info');
-    let id=null,totalFotos=0,rechazadas=0;
     const lotes=[];
     for(let i=0;i<nuevas.length;i+=LOTE_FOTOS)lotes.push(nuevas.slice(i,i+LOTE_FOTOS));
     for(let l=0;l<lotes.length;l++){
-      progresoSubida(`Subiendo fotos ${Math.min(l*LOTE_FOTOS+1,nuevas.length)}–${Math.min((l+1)*LOTE_FOTOS,nuevas.length)} de ${nuevas.length}…`);
+      const ini=l*LOTE_FOTOS+1,fin=Math.min((l+1)*LOTE_FOTOS,nuevas.length);
+      const texto=`Subiendo fotos ${ini}–${fin} de ${nuevas.length}…`;
+      progresoSubida(texto);
+      updateToast(toastId,texto,Math.round((l/lotes.length)*90));
       const cuerpo=l===0
-        ? buildNewsFormData(featured,undefined,lotes[l],replaceId)
-        : buildFotosFormData(id,lotes[l]);
+        ? buildNewsFormDataFromSnapshot(snap,lotes[l],featured,replaceId)
+        : buildFotosFormData(id,lotes[l],String(snap.primaryPhotoIndex));
       const r=await api('api/admin/noticias.php',{method:'POST',body:cuerpo});
       id=r.id;totalFotos=r.fotos||totalFotos+lotes[l].length;rechazadas+=r.rechazadas||0;
-      if(info&&r.max_fotos)info.textContent=`Fotos guardadas: ${r.fotos} de ${r.max_fotos} permitidas.`;
     }
     if(!lotes.length){
-      const r=await api('api/admin/noticias.php',{method:'POST',body:buildNewsFormData(featured,undefined,undefined,replaceId)});
-      totalFotos=r.fotos||0;rechazadas=r.rechazadas||0;
+      progresoSubida('Guardando publicación…');
+      updateToast(toastId,'Guardando publicación…',60);
+      const r=await api('api/admin/noticias.php',{method:'POST',body:buildNewsFormDataFromSnapshot(snap,undefined,featured,replaceId)});
+      id=r.id;totalFotos=r.fotos||0;rechazadas=r.rechazadas||0;
     }
+    updateToast(toastId,'Actualizando listado…',95);
+    newsPage=1;await renderManaged();
+    activeUploadToastId=null;
     if(rechazadas){
-      const m=document.querySelector('#form-error');
-      m.textContent=`Noticia guardada con ${totalFotos} foto(s). ${rechazadas} archivo(s) no se pudieron subir: revisa que sean JPG, PNG o WebP de menos de 5 MB.`;
-      m.hidden=false;
+      resolveToast(toastId,'error','Publicación cargada con observaciones',`Se guardó “${snap.title||'la noticia'}” con ${totalFotos} foto(s). ${rechazadas} archivo(s) fueron rechazados (JPG/PNG/WebP de menos de 5 MB).`,9000);
     }else{
-      const m=document.querySelector('#form-error');if(m)m.hidden=true;
+      const detalle=totalFotos?` con ${totalFotos} foto(s)`:'';
+      resolveToast(toastId,'success','Publicación cargada',`“${snap.title||'La noticia'}” ya está publicada${detalle} y visible en el portal.`,6500);
     }
-    clearEditor();newsPage=1;renderManaged();
   }catch(e){
-    updatePhotoSummary();
     if(e.status===409&&e.data&&Array.isArray(e.data.destacadas)&&featured){
-      const decision=await new Promise(resolve=>openFeaturedModal(e.data.destacadas,(choice,id)=>resolve({choice,id}),featured));
-      if(decision.choice==='cancel')return;
-      if(decision.choice==='plain'){await submitNewsToApi(0);return}
-      await submitNewsToApi(featured,decision.id);
+      activeUploadToastId=null;
+      updateToast(toastId,'Espacio de portada ocupado: elige qué hacer…',null);
+      const decision=await new Promise(resolve=>openFeaturedModal(e.data.destacadas,(choice,selId)=>resolve({choice,id:selId}),featured));
+      if(decision.choice==='cancel'){resolveToast(toastId,'info','Subida en pausa','Elegiste no publicar por ahora. El borrador se limpió; vuelve a redactar si lo necesitas.',7000);return}
+      activeUploadToastId=toastId;
+      if(decision.choice==='plain'){await uploadNewsBackground(snap,0,toastId);return}
+      await uploadNewsBackground({...snap,editId:id||snap.editId},featured,toastId,decision.id);
       return;
     }
-    throw e;
+    activeUploadToastId=null;
+    resolveToast(toastId,'error','No se pudo cargar la publicación',e.message||'Error de conexión. Revisa tu internet e inténtalo de nuevo.',9000);
   }
+}
+async function submitNewsToApi(featured,replaceId=''){
+  // Compatibilidad: si se llama sin snapshot (reintento del modal), usa el formulario actual.
+  const snap=snapshotNewsForm(featured);
+  if(snap.nuevas.length>MAX_FOTOS){
+    const m=document.querySelector('#form-error');
+    m.textContent=`Seleccionaste ${snap.nuevas.length} fotos y el máximo es ${MAX_FOTOS} por noticia. Quita ${snap.nuevas.length-MAX_FOTOS} y vuelve a intentarlo.`;
+    m.hidden=false;
+    showToast('error','Demasiadas fotos',m.textContent,{ms:8000});
+    return;
+  }
+  const toastId=showToast('uploading','Subiendo publicación…',snap.nuevas.length?`Preparando ${snap.nuevas.length} foto(s) de “${snap.title||'tu noticia'}”…`:'Guardando tu publicación…',{progress:true});
+  // Libera el formulario de inmediato para seguir trabajando.
+  clearEditor();
+  uploadNewsBackground(snap,featured,toastId,replaceId);
 }
   function parsePhotos(value){
 if(!value)return [];
@@ -291,9 +380,11 @@ document.querySelector('#tab-users').addEventListener('click',()=>{if(!currentUs
 document.querySelector('#news-image').addEventListener('change',async event=>{const files=Array.from(event.target.files||[]);event.target.value='';if(!files.length)return;document.querySelector('#image-preview').hidden=false;const preceding=compressionPromise;const task=(async()=>{if(preceding)await preceding.catch(()=>{});const results=await compressFiles(files);const rejected=results.filter(p=>p?.error);const added=results.map((p,i)=>{if(!p||p.error)return null;const file=photoFileFromDataUrl(p.src,files[i]?.name);return {...p,file:file||files[i]||null,serverIndex:-1}}).filter(p=>p?.file);if(rejected.length){const message=document.querySelector('#form-error');message.textContent=rejected.map(p=>p.error.message).join(' ');message.hidden=false}if(editingPhotos.length===0)primaryPhotoIndex=0;if(primaryPhotoIndex>=editingPhotos.length+added.length)primaryPhotoIndex=0;editingPhotos=[...editingPhotos,...added];renderPhotoPreview();updatePhotoSummary()})();compressionPromise=task;document.querySelector('#clear-form').disabled=true;document.querySelector('#remove-all-photos').disabled=true;try{await task}catch(error){const message=document.querySelector('#form-error');message.textContent=error.message;message.hidden=false}finally{if(compressionPromise===task){compressionPromise=null;document.querySelector('#clear-form').disabled=false;document.querySelector('#remove-all-photos').disabled=false}}});
 document.querySelector('#remove-all-photos').addEventListener('click',()=>{editingPhotos=[];primaryPhotoIndex=0;compressionPromise=null;document.querySelector('#news-image').value='';renderPhotoPreview();updatePhotoSummary()});
 document.querySelector('#clear-form').addEventListener('click',event=>{event.preventDefault();clearEditor()});
-document.querySelector('#news-form').addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;const error=document.querySelector('#form-error');error.hidden=true;try{if(compressionPromise)await compressionPromise;
+document.querySelector('#news-form').addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]');if(button.disabled)return;button.disabled=true;const error=document.querySelector('#form-error');error.hidden=true;try{
+if(compressionPromise){progresoSubida('Terminando de procesar fotos…');await compressionPromise}
 if(API_MODE){
-  await submitNewsToApi(selectedNewsPosition());
+  // Segundo plano: no se espera a la subida; el toast avisa al terminar.
+  submitNewsToApi(selectedNewsPosition());
   return;
 }
 if(localBloqueado())return;

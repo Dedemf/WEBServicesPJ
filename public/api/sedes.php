@@ -20,6 +20,9 @@ $st = pdo()->prepare($sql);
 $st->execute($params);
 $sedes = $st->fetchAll();
 
+// Datos contrastados con el directorio enlazado por el Portal de Transparencia.
+$official = json_decode((string)file_get_contents(__DIR__ . '/../../config/sedes-oficiales.json'), true);
+
 // province_district tiene la forma "Distrito · Provincia · Departamento".
 // Se expone por separado para poder agrupar por provincia en la interfaz.
 $provincias = [];
@@ -31,6 +34,10 @@ foreach ($sedes as &$s) {
     $s['province'] = $n > 1 ? $partes[1] : ($partes[0] ?? '');
     $s['department'] = $n > 0 ? $partes[$n - 1] : '';
     $s['is_central'] = mb_stripos($s['name'], 'Sede Central') === 0;
+    $extra = $official['sedes'][$s['name']] ?? [];
+    $s = array_merge($s, $extra);
+    $s['phone_kind'] = preg_replace('/\D/', '', (string)$s['phone']) === '042582080' ? 'central' : 'direct';
+    $s['verified_at'] = $official['verified_at'] ?? '';
     if ($s['province'] !== '' && !in_array($s['province'], $provincias, true)) $provincias[] = $s['province'];
     if ($s['department'] !== '' && !in_array($s['department'], $departamentos, true)) $departamentos[] = $s['department'];
 }

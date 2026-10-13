@@ -68,6 +68,8 @@ function news_remove_dir(string $dir): void {
  */
 function guardar_fotos(array $files, string $id, int $huecos): array {
     $dir = news_photo_dir($id);
+    // Cuota total de disco para uploads (evita llenado malicioso). 0 = sin límite.
+    $quotaMb = (int) (env('UPLOADS_QUOTA_MB', '500') ?: 500);
     $out = [];
     $rechazadas = 0;
     $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
@@ -81,16 +83,61 @@ function guardar_fotos(array $files, string $id, int $huecos): array {
         if (count($out) >= $huecos) { $rechazadas++; continue; }
         if (($f['error'] ?? 4) !== UPLOAD_ERR_OK) { $rechazadas++; error_log('foto rechazada (codigo ' . $f['error'] . ') noticia=' . $id . ' ip=' . client_ip()); continue; }
         if (($f['size'] ?? 0) > 5 * 1024 * 1024 || ($f['size'] ?? 0) <= 0) { $rechazadas++; continue; }
+        if (!is_uploaded_file($f['tmp_name'])) { $rechazadas++; continue; }
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($f['tmp_name']);
         if (!isset($map[$mime])) { $rechazadas++; error_log('foto rechazada (mime ' . $mime . ') noticia=' . $id . ' ip=' . client_ip()); continue; }
         if (!@getimagesize($f['tmp_name'])) { $rechazadas++; continue; }
+        if ($quotaMb > 0 && uploads_disk_usage() > $quotaMb * 1024 * 1024) {
+            $rechazadas++;
+            error_log('foto rechazada (cuota uploads llena) noticia=' . $id . ' ip=' . client_ip());
+            continue;
+        }
         $name = bin2hex(random_bytes(12)) . '.' . $map[$mime];
-        if (!move_uploaded_file($f['tmp_name'], $dir . DIRECTORY_SEPARATOR . $name)) { $rechazadas++; continue; }
-        @chmod($dir . DIRECTORY_SEPARATOR . $name, 0644);
+        $dest = $dir . DIRECTORY_SEPARATOR . $name;
+        // Re-encode con GD: elimina EXIF/scripts ocultos en metadatos. Si GD falla, rechaza.
+        if (!reencode_image($f['tmp_name'], $dest, $mime)) { $rechazadas++; error_log('foto rechazada (re-encode falló) noticia=' . $id . ' ip=' . client_ip()); continue; }
+        @chmod($dest, 0644);
         $out[] = ['src' => 'uploads/noticias/' . $id . '/' . $name];
     }
     return ['fotos' => $out, 'rechazadas' => $rechazadas];
+}
+
+/** Tamaño total usado en uploads/noticias (para cuota anti-DoS). */
+function uploads_disk_usage(): int {
+    $total = 0;
+    $base = NEWS_UPDIR;
+    if (!is_dir($base)) return 0;
+    try {
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS));
+        $n = 0;
+        foreach ($it as $file) {
+            if ($file->isFile()) $total += $file->getSize();
+            if (++$n > 20000 || $total > 2 * 1024 * 1024 * 1024) break;
+        }
+    } catch (Throwable $e) { return 0; }
+    return $total;
+}
+
+/** Re-encodea la imagen para limpiar metadatos. Devuelve true si quedó imagen válida. */
+function reencode_image(string $tmp, string $dest, string $mime): bool {
+    if (!function_exists('imagecreatefromstring')) {
+        // Sin GD no se puede sanitizar: solo mover si ya pasó finfo+getimagesize.
+        return move_uploaded_file($tmp, $dest);
+    }
+    $data = @file_get_contents($tmp);
+    if ($data === false || $data === '') return false;
+    $img = @imagecreatefromstring($data);
+    unset($data);
+    if ($img === false) return false;
+    // Tope de megapíxeles para evitar descompresión gigante (image bomb).
+    if (imagesx($img) * imagesy($img) > 40 * 1024 * 1024) { imagedestroy($img); return false; }
+    $ok = false;
+    if ($mime === 'image/jpeg') $ok = @imagejpeg($img, $dest, 88);
+    elseif ($mime === 'image/png') { @imagesavealpha($img, true); $ok = @imagepng($img, $dest, 6); }
+    elseif ($mime === 'image/webp' && function_exists('imagewebp')) $ok = @imagewebp($img, $dest, 85);
+    imagedestroy($img);
+    return $ok && is_file($dest) && filesize($dest) > 0;
 }
 
 /* Acepta un id de noticia con formato valido. */

@@ -18,19 +18,20 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500;1,8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261014">
 <link rel="stylesheet" href="portal-ui.css?v=20261009-mobilephoto">
-<script src="app.js?v=20261009-final" defer></script><script src="mejoras.js?v=20261009-final" defer></script>
+<link rel="stylesheet" href="home.css?v=20261013-orientation4">
+<script src="app.js?v=20261013-newsdetail" defer></script><script src="mejoras.js?v=20261009-final" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"GovernmentOrganization","name":"Corte Superior de Justicia de San Martín","parentOrganization":{"@type":"GovernmentOrganization","name":"Poder Judicial del Perú"},"address":{"@type":"PostalAddress","streetAddress":"Jr. Pedro Canga N.º 354","addressLocality":"Moyobamba","addressRegion":"San Martín","addressCountry":"PE"},"url":"https://www.gob.pe/csjsanmartin"}
 </script>
 </head>
-<body>
+<body class="home-reference">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <div class="topline"><div class="topbar"><span><i aria-hidden="true"></i> PODER JUDICIAL DEL PERÚ</span><a href="https://www.gob.pe/csjsanmartin" target="_blank" rel="noopener">Portal institucional <b aria-hidden="true">↗</b></a></div></div>
 <header class="header" id="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="index.html" aria-label="Inicio · CSJ San Martín"><img src="assets/logo-poder-judicial.png" alt="Poder Judicial del Perú, Corte Superior de Justicia de San Martín" width="250" height="68" fetchpriority="high"></a>
     <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">☰</button>
-    <nav class="nav" id="main-nav" aria-label="Principal"><a class="selected" aria-current="page" href="index.html">Inicio</a><a href="nosotros.html">Nosotros</a><a href="servicios.html">Servicios</a><a href="sedes.html">Sedes</a><a href="ayuda.html">Ayuda</a><a href="noticias.html">Noticias</a><a href="contacto.html">Contacto</a><a class="nav-cta" href="admin.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Panel de noticias</span></a>
+    <nav class="nav" id="main-nav" aria-label="Principal"><a class="selected" aria-current="page" href="index.html">Inicio</a><a href="nosotros.html">Nosotros</a><a href="servicios.html">Servicios</a><a href="sedes.html">Sedes</a><a href="transparencia.html">Transparencia</a><a href="noticias.html">Noticias</a><a href="contacto.html">Contacto</a><a class="nav-cta" href="admin.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Panel de noticias</span></a>
     </nav>
   </div>
 </header>
@@ -40,13 +41,9 @@
   <div class="wrap home-hero-grid">
     <div class="home-hero-copy">
       <div class="overline"><span class="overline-rule" aria-hidden="true"></span> CORTE SUPERIOR DE JUSTICIA DE SAN MARTÍN</div>
-      <h1 id="hero-title">Justicia cerca<br> de <em>ti.</em></h1>
-      <p class="hero-desc">Servicios, orientación y canales de atención de la Corte Superior de Justicia de San Martín, en un solo lugar.</p>
-      <form class="hero-search" data-hero-search role="search" aria-label="Buscar servicios"><span class="hero-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></span><input type="search" name="q" placeholder="Busca un servicio" aria-label="¿Qué servicio judicial necesitas?" autocomplete="off"><button class="button button-light-red" type="submit">Buscar <span aria-hidden="true">→</span></button></form><div class="hero-actions">
-        <a class="button button-light-red" href="servicios.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Encuentra tu servicio <span aria-hidden="true">→</span></a>
-        <a class="button button-outline-dark" href="sedes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Ubica tu sede <span aria-hidden="true">→</span></a>
-        <a class="button button-outline-dark" href="servicio.html?slug=consulta-expedientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg>Consulta expedientes</a>
-      </div>
+      <h1 id="hero-title">Una justicia<br><em>más cerca</em><br>de ti</h1>
+      <p class="hero-desc">Servicios, orientación y canales de atención en un solo lugar, para una ciudadanía informada y con mejor acceso a la justicia.</p>
+      <form class="hero-search" data-hero-search role="search" aria-label="Buscar servicios"><span class="hero-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></span><input type="search" name="q" placeholder="Busca un servicio" aria-label="¿Qué servicio judicial necesitas?" autocomplete="off"><button class="button button-light-red" type="submit">Buscar <span aria-hidden="true">→</span></button></form><div class="hero-actions"><a class="button button-red" href="servicios.html">Buscar un servicio <span aria-hidden="true">→</span></a><a class="button button-outline-dark" href="nosotros.html">Conoce la Corte <span aria-hidden="true">→</span></a></div>
       <div class="hero-proof"><span class="seal-mini" aria-hidden="true">✳</span> Información y canales institucionales verificados</div>
     </div>
     <div class="hero-image-wrap">
@@ -55,46 +52,21 @@
       <div class="hero-stamp" aria-hidden="true"><span>CSJ</span><small>SAN<br>MARTÍN</small></div>
     </div>
   </div>
+  <aside class="hero-details" aria-label="Información de atención"><a href="sedes.html"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg></span><span><b>Sede Central · Moyobamba</b><small>Consulta ubicación y cómo llegar</small></span><span>→</span></a><a href="contacto.html"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span><span><b>Horarios de atención</b><small>Consulta los horarios de tu sede</small></span><span>→</span></a><a href="ayuda.html"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M20 17v2a2 2 0 0 1-2 2h-4"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="7" rx="2"/><path d="M11 21h3"/></svg></span><span><b>Canales de atención</b><small>Orientación virtual y presencial</small></span><span>→</span></a></aside>
   <div class="wrap hero-bottom"><span>MOYOBAMBA · SAN MARTÍN · PERÚ</span><span>JUSTICIA, SERVICIO Y CERCANÍA</span></div>
 </section>
 
-<section class="quick-strip" aria-label="Accesos rápidos">
-  <div class="wrap quick-grid">
-    <a href="https://sgd.pj.gob.pe/mpea/inicio" target="_blank" rel="noopener"><span class="quick-no" aria-hidden="true">01</span><span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/portal-icons.svg#document"></use></svg></span><span><b>Mesa de Partes</b><small>Presenta documentos</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
-    <a href="https://casillas.pj.gob.pe/sinoe/login.xhtml" target="_blank" rel="noopener"><span class="quick-no" aria-hidden="true">02</span><span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/portal-icons.svg#envelope"></use></svg></span><span><b>Casilla Electrónica</b><small>Consulta notificaciones</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
-    <a href="https://remaju.pj.gob.pe" target="_blank" rel="noopener"><span class="quick-no" aria-hidden="true">03</span><span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/portal-icons.svg#gavel"></use></svg></span><span><b>Remates Judiciales</b><small>Plataforma REM@JU</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
-    <a href="sedes.html"><span class="quick-no" aria-hidden="true">04</span><span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/portal-icons.svg#pin"></use></svg></span><span><b>Directorio de sedes</b><small>16 sedes del distrito</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
-  </div>
-</section>
+<section class="quick-strip" aria-label="Accesos rápidos"><div class="wrap quick-grid"><a href="servicio.html?slug=mesa-de-partes"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-0" aria-hidden="true"></span></span><span><b>Mesa de Partes</b></span></a><a href="servicio.html?slug=casilla-electronica"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-1" aria-hidden="true"></span></span><span><b>Casilla Electrónica</b></span></a><a href="servicio.html?slug=consulta-expedientes"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-2" aria-hidden="true"></span></span><span><b>Consulta de Expedientes</b></span></a><a href="servicio.html?slug=remates-judiciales"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-3" aria-hidden="true"></span></span><span><b>Remates Judiciales</b></span></a><a href="sedes.html"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-4" aria-hidden="true"></span></span><span><b>Directorio de sedes</b></span></a><a href="servicios.html"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-5" aria-hidden="true"></span></span><span><b>Servicios judiciales</b></span></a><a href="ayuda.html"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-6" aria-hidden="true"></span></span><span><b>Orientación ciudadana</b></span></a><a href="noticias.html"><span class="quick-icon" aria-hidden="true"><span class="generated-icon icon-7" aria-hidden="true"></span></span><span><b>Noticias de la Corte</b></span></a></div></section>
 
-<section class="section services-section reveal" id="servicios-preview" aria-labelledby="servicios-title">
-  <div class="wrap">
-    <div class="section-head">
-      <div><span class="eyebrow">SERVICIOS JUDICIALES</span><h2 id="servicios-title">¿Cómo podemos<br> <em>orientarte?</em></h2></div>
-      <p>Accesos para ciudadanos, profesionales y usuarios judiciales. Los servicios externos se realizan en plataformas oficiales.</p>
-    </div>
-    <div class="service-grid preview-grid" id="service-preview" aria-live="polite"></div>
-    <div class="section-end"><span id="preview-count"></span><a class="button button-outline-dark" href="servicios.html">Ver todos los servicios <span aria-hidden="true">→</span></a></div>
-  </div>
-</section>
+<section class="section services-section reveal" id="servicios-preview" aria-labelledby="servicios-title"><div class="wrap service-intro"><div class="service-intro-copy"><span class="eyebrow">SERVICIOS JUDICIALES</span><h2 id="servicios-title">Realiza tus trámites<br>de forma <em>rápida y segura</em></h2><p>Accede a nuestros servicios en línea y encuentra la información que necesitas. Los trámites se realizan a través de nuestras plataformas oficiales.</p><a class="button button-red" href="servicios.html">Ver todos los servicios <span aria-hidden="true">→</span></a></div><div class="service-visual"><img src="assets/justicia-biblioteca.png" alt="Balanza de la justicia en un entorno de arquitectura judicial" width="900" height="400" loading="lazy"><div class="service-benefits"><span>Servicios en línea</span><span>Información confiable</span><span>Orientación ciudadana</span><span>Atención en múltiples canales</span></div></div></div></section>
+<section class="home-values" aria-label="Nuestro compromiso"><div class="wrap values-grid"><a href="servicios.html"><span class="value-icon">▤</span><span><b>En línea</b><small>Servicios judiciales</small></span></a><a href="sedes.html"><span class="value-icon">⌖</span><span><b>Cerca de ti</b><small>Sedes y atención</small></span></a><a href="transparencia.html"><span class="value-icon">◈</span><span><b>Transparencia</b><small>Información pública</small></span></a><blockquote>Trabajamos por una justicia accesible, transparente y al servicio de la ciudadanía.</blockquote></div></section>
 
-<section class="feature-band reveal" aria-labelledby="orientacion-title">
-  <div class="wrap feature-grid">
-    <div class="feature-icon" aria-hidden="true">✳</div>
-    <div><span class="eyebrow light-eyebrow">ORIENTACIÓN PARA TI</span><h2 id="orientacion-title">Un primer paso<br> más <em>claro.</em></h2><p>Encuentra información oficial, ubica tu sede y accede al canal adecuado para realizar tus trámites.</p><a class="button button-outline" href="nosotros.html">Conoce la Corte <span aria-hidden="true">→</span></a></div>
-    <div class="feature-list">
-      <a href="nosotros.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></span><div><b>Quiénes somos</b><small>Conoce nuestra misión y funciones</small></div></a>
-      <a href="noticias.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h8M8 18h5"/></svg></span><div><b>Noticias y actividades</b><small>Información y novedades de la Corte</small></div></a>
-      <a href="sedes.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><b>Sedes y horarios</b><small>Encuentra tu sede y canales de atención</small></div></a>
-      <a href="servicios.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg></span><div><b>Trámites en línea</b><small>Accede a los servicios digitales</small></div></a>
-    </div>
-  </div>
-</section>
+
 
 <section class="section news-section reveal" aria-labelledby="noticias-title">
   <div class="wrap">
     <div class="section-head news-head">
-      <div><span class="eyebrow">ACTUALIDAD INSTITUCIONAL</span><h2 id="noticias-title">Lo que sucede<br> <em>en la Corte.</em></h2></div>
+      <div><span class="eyebrow">ACTUALIDAD INSTITUCIONAL</span><h2 id="noticias-title">Noticias de <em>la Corte</em></h2></div>
       <a class="button button-outline-dark" href="noticias.html">Todas las noticias <span aria-hidden="true">→</span></a>
     </div>
     <div class="news-grid" id="home-news" aria-live="polite">
@@ -105,38 +77,9 @@
   </div>
 </section>
 
-<section class="section photo-section reveal" aria-labelledby="imagenes-title">
-  <div class="wrap">
-    <div class="section-head">
-      <div><span class="eyebrow"><i class="overline-rule" aria-hidden="true"></i>LA CORTE EN IMÁGENES</span><h2 id="imagenes-title">Justicia que<br> <em>acompaña.</em></h2></div>
-      <p>Jornadas de orientación, campañas de acceso a la justicia y trabajo conjunto con las autoridades y la ciudadanía de San Martín.</p>
-    </div>
-    <div class="institutional-gallery">
-      <figure><img src="assets/corteportada.jpeg" alt="Fachada de la Sede Central en Moyobamba" width="400" height="250" loading="lazy"><figcaption>Sede Central · Moyobamba</figcaption></figure>
-      <figure><img src="assets/noticia-diajuez-1.jpg" alt="Ceremonia institucional de la Corte" width="400" height="250" loading="lazy"><figcaption>Actividades institucionales</figcaption></figure>
-      <figure><img src="assets/institucional-2.jpg" alt="Jornada de servicios de la Corte con la ciudadanía" width="400" height="250" loading="lazy"><figcaption>Trabajo con la comunidad</figcaption></figure>
-      <figure><img src="assets/institucional-3.jpg" alt="Actividad institucional de justicia ambiental" width="400" height="250" loading="lazy"><figcaption>Justicia ambiental</figcaption></figure>
-    </div>
-  </div>
-</section>
 
-<section class="pj-band reveal" aria-labelledby="pj-title">
-  <div class="wrap pj-grid">
-    <div><span class="eyebrow">PODER JUDICIAL DEL PERÚ</span><h2 id="pj-title">La justicia como<br> <em>servicio público.</em></h2><p>El Poder Judicial administra justicia a través de sus órganos jurisdiccionales en todo el país. Esta Corte acerca ese servicio a la ciudadanía de San Martín.</p><a class="text-link" href="https://www.pj.gob.pe/" target="_blank" rel="noopener">Portal oficial del Poder Judicial <b aria-hidden="true">↗</b></a></div>
-    <div class="pj-cards">
-      <article><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M5 21h14M4 7h16M6 7l-4 8h8L6 7Zm12 0-4 8h8l-4-8Z"/></svg></span><b>Función jurisdiccional</b><p>Resolver conflictos y garantizar derechos con autonomía e independencia.</p></article>
-      <article><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><b>Sede en Moyobamba</b><p>Jr. Pedro Canga N.º 354 · <a href="contacto.html">Cómo llegar →</a></p></article>
-      <article><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg></span><b>Transparencia</b><p>Acceso a la información pública por los canales oficiales. <a href="https://www.transparencia.gob.pe/enlaces/pte_transparencia_enlaces.aspx?id_entidad=10231" target="_blank" rel="noopener">Ver portal →</a></p></article>
-    </div>
-  </div>
-</section>
 
-<section class="contact-banner" aria-labelledby="contacto-title">
-  <div class="wrap contact-banner-inner">
-    <div class="contact-invitation"><span class="contact-invitation-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="assets/portal-icons.svg#pin"></use></svg></span><div><span class="eyebrow">ATENCIÓN AL CIUDADANO</span><h2 id="contacto-title">Estamos cerca de ti.</h2><p>Encuentra tu sede, consulta los horarios y conoce nuestros canales de atención.</p></div></div>
-    <div class="contact-invitation-actions"><a class="button button-red" href="contacto.html">Contacta con la Corte <span aria-hidden="true">→</span></a><a class="text-link" href="sedes.html">Ver sedes y horarios <span aria-hidden="true">→</span></a></div>
-  </div>
-</section>
+<section class="home-assistance" aria-label="Conoce la Corte y recibe orientación"><div class="court-panel"><div><span class="eyebrow">CONOCE LA CORTE</span><h2>La justicia como<br>servicio <em>público</em></h2><p>El Poder Judicial administra justicia a través de sus órganos jurisdiccionales en todo el país. La Corte Superior de Justicia de San Martín acerca la justicia a ti.</p><a class="button button-outline-dark" href="nosotros.html">Conoce nuestra Corte <span aria-hidden="true">→</span></a></div></div><div class="help-panel"><img class="help-advisor" src="assets/asesora-ciudadana.png" alt="Asesora de orientación ciudadana con una tableta" width="1024" height="1536" loading="lazy"><div class="help-copy"><span class="eyebrow">ORIENTACIÓN AL CIUDADANO</span><h2>Estamos para ayudarte</h2><p>Encuentra tu sede, revisa horarios y accede a nuestros canales de atención.</p><div class="help-links"><a href="sedes.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg></span>Ubica tu sede</a><a href="contacto.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span>Consulta horarios</a><a href="contacto.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M20 17v2a2 2 0 0 1-2 2h-4"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="7" rx="2"/><path d="M11 21h3"/></svg></span>Canales de atención</a><a href="ayuda.html"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></svg></span>Preguntas frecuentes</a></div></div></div></section>
 </main>
 <footer class="footer">
   <div class="wrap footer-main">

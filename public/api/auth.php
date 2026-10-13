@@ -18,6 +18,7 @@ if ($method === 'GET' && $action === 'status') {
 }
 
 if ($method !== 'POST') json_error('Método no permitido.', 405);
+require_same_origin();
 
 if ($action === 'login') {
     $ip = client_ip();
@@ -31,10 +32,22 @@ if ($action === 'login') {
         log_attempt($ip, $username, false);
         json_error('Ingresa usuario y contraseña.', 400);
     }
+    // Límite de longitud para evitar DoS por bcrypt con claves gigantes.
+    if (mb_strlen($password) > 200) {
+        log_attempt($ip, $username, false);
+        json_error('Credenciales inválidas.', 401);
+    }
     $st = pdo()->prepare("SELECT * FROM usuarios WHERE username = ?");
     $st->execute([$username]);
     $u = $st->fetch();
-    if (!$u || $u['status'] !== 'activo' || !password_verify($password, $u['password_hash'])) {
+    // Anti-enumeración por timing: mismo costo aunque el usuario no exista.
+    $hash = is_array($u) ? (string) ($u['password_hash'] ?? '') : '';
+    if ($hash === '') {
+        password_verify($password, '$2y$10$usesometimedummyhashforconstanttimeprotection123456');
+        log_attempt($ip, $username, false);
+        json_error('Credenciales inválidas.', 401);
+    }
+    if ($u['status'] !== 'activo' || !password_verify($password, $hash)) {
         log_attempt($ip, $username, false);
         // Respuesta genérica: no revela si el usuario existe.
         json_error('Credenciales inválidas.', 401);
@@ -63,6 +76,7 @@ if ($action === 'logout') {
 if ($action === 'password') {
     $u = require_role('admin', 'editor');
     check_csrf();
+    rate_limit('cambio-clave', 10, 300);
     $current = input('current');
     $new = input('new');
     if (mb_strlen($new) < 10) json_error('La nueva clave debe tener al menos 10 caracteres.', 400);
@@ -73,6 +87,10 @@ if ($action === 'password') {
     }
     pdo()->prepare("UPDATE usuarios SET password_hash = ?, must_change_password = 0 WHERE id = ?")
         ->execute([password_hash($new, PASSWORD_DEFAULT), $u['id']]);
+    // Al cambiar clave, regenerar sesión para fijar la nueva credencial.
+    session_regenerate_id(true);
+    $_SESSION['last_activity'] = time();
+    $_SESSION['regenerated_at'] = time();
     audit((int) $u['id'], 'cambio-clave', 'usuarios', (int) $u['id']);
     json_out(['ok' => true]);
 }

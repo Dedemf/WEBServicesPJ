@@ -14,9 +14,10 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500;1,8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261014">
 <link rel="stylesheet" href="portal-ui.css?v=20261009-mobilephoto">
-<script src="app.js?v=20261009-final" defer></script><script src="mejoras.js?v=20261009-final" defer></script>
+<link rel="stylesheet" href="sedes-design.css?v=20261013-cards3">
+<script src="app.js?v=20261013-newsdetail" defer></script><script src="mejoras.js?v=20261009-final" defer></script>
 </head>
-<body>
+<body class="sedes-page">
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <div class="topline"><div class="topbar"><span><i aria-hidden="true"></i> PODER JUDICIAL DEL PERÚ</span><a href="https://www.gob.pe/csjsanmartin" target="_blank" rel="noopener">Portal institucional <b aria-hidden="true">↗</b></a></div></div>
 <header class="header" id="site-header">
@@ -40,7 +41,7 @@
     <div class="stat-card"><b data-sedes-count>16</b><small>Sedes activas</small></div>
     <div class="stat-card"><b data-sedes-provincias>11</b><small>Provincias</small></div>
     <div class="stat-card"><b>8–5</b><small>Lun a vie</small></div>
-    <div class="stat-card"><b>042<br>582080</b><small>Central telefónica</small></div>
+    <div class="stat-card central-phone-stat"><a href="tel:+5142582080">(042) 582080</a><small>Central telefónica</small></div>
   </div></div></section>
 
 <section class="section" aria-labelledby="central-title"><div class="wrap">
@@ -52,7 +53,7 @@
       <div class="feature-contact">
         <span>ICONPIN Jr. Pedro Canga N° 354, Moyobamba (a media cuadra de la Plaza de Armas)</span>
         <a href="tel:+5142582080">ICONPHONE (042) 582080 · Central telefónica</a>
-        <a target="_blank" rel="noopener" href="https://maps.google.com/maps?daddr=-6.033722,-76.973858&ll=">ICONMAP Ver ruta en Google Maps</a>
+        <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=-6.033722,-76.973858">ICONMAP Ver ruta en Google Maps</a>
       </div>
       <a class="button button-white" href="contacto.html">Contacto y canales <span aria-hidden="true">→</span></a>
     </div>
@@ -67,18 +68,18 @@
       <h2 id="listado-title" style="margin:12px 0 6px">Directorio <em style="font-style:italic;color:var(--red)">completo</em></h2>
       <p style="font-size:14px;color:var(--muted);margin:0">Filtra por provincia o busca por nombre, dirección o distrito.</p>
     </div>
-    <span class="count-pill"><span aria-hidden="true"></span><span data-sedes-count>16</span> sedes registradas</span>
+    <span class="count-pill sede-total"><i aria-hidden="true"></i><strong data-sedes-count>16</strong><span>sedes registradas</span></span>
   </div>
 
   <label class="search-field" style="max-width:520px"><span aria-hidden="true">⌕</span><input id="sede-search" type="search" placeholder="Busca por sede, dirección o provincia…" aria-label="Buscar sedes" autocomplete="off"></label>
 
-  <div class="section-end" style="padding-top:12px"><span id="sede-results" role="status"></span><button id="reset-sedes" class="button button-outline-dark" type="button">Limpiar filtros</button></div>
+  <div class="section-end sede-filter-actions"><span id="sede-results" role="status"></span><button id="reset-sedes" class="button button-outline-dark" type="button">Limpiar filtros</button></div>
   <div class="chip-row" data-sedes-chips role="group" aria-label="Filtrar sedes por provincia"></div>
 
   <div class="sede-grid" data-sedes aria-live="polite"><p class="empty-note">Cargando sedes…</p></div>
 
   <div class="section-end" style="margin-top:26px">
-    <p style="font-size:12.5px;color:var(--muted);margin:0;max-width:560px">Datos públicos tomados del directorio oficial de sedes de la Corte Superior de Justicia de San Martín en Gob.pe. Confirma horarios y números antes de acudir.</p>
+    <p style="font-size:12.5px;color:var(--muted);margin:0;max-width:560px">Direcciones y coordenadas: Gob.pe. Teléfonos y anexos: directorio enlazado por el Portal de Transparencia. Fotos: publicaciones institucionales del Poder Judicial; su fecha figura en cada imagen. Consulta realizada el 13 de octubre de 2026.</p>
     <a class="text-link" target="_blank" rel="noopener" href="https://www.gob.pe/institucion/csjsanmartin/sedes">Ver directorio oficial en Gob.pe <b>↗</b></a>
   </div>
 </div></section>
@@ -88,10 +89,10 @@
     <div>
       <span class="eyebrow"><i class="overline-rule" aria-hidden="true"></i>COBERTURA TERRITORIAL</span>
       <h2>Justicia en cada<br> <em>provincia.</em></h2>
-      <p>El distrito judicial abarca las provincias del departamento de San Martín —Moyobamba, Tarapoto, Lamas, Picota, Bellavista, Rioja, El Dorado, Huallaga, Tocache y Mariscal Cáceres— además de la provincia de Alto Amazonas, en Loreto.</p>
+      <p>El distrito judicial abarca las provincias del departamento de San Martín —Moyobamba, San Martín, Lamas, Picota, Bellavista, Rioja, El Dorado, Huallaga, Tocache y Mariscal Cáceres— además de la provincia de Alto Amazonas, en Loreto.</p>
       <a class="button button-outline-dark" href="servicios.html?q=competencia-territorial">Ver competencia territorial <span aria-hidden="true">→</span></a>
     </div>
-    <img src="assets/mapa-sanmartin.svg" alt="Mapa del Distrito Judicial de San Martín con la ubicación de sus sedes" width="640" height="520" loading="lazy">
+    <div class="geographic-map"><label for="sede-map-select">Ubicación en el mapa</label><select id="sede-map-select"><option value="">Vista regional</option></select><iframe id="sede-map-frame" title="Mapa geográfico de San Martín y Alto Amazonas" src="https://www.openstreetmap.org/export/embed.html?bbox=-77.65%2C-8.55%2C-75.8%2C-5.55&amp;layer=mapnik" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p>Cartografía de OpenStreetMap. Selecciona una sede para ver el punto publicado por Gob.pe. Este mapa no representa límites de competencia judicial.</p><a id="sede-map-large" class="text-link" href="https://www.openstreetmap.org/#map=8/-7.05/-76.725" target="_blank" rel="noopener">Ampliar mapa ↗</a></div>
   </div>
 </div></section>
 </main>
@@ -126,6 +127,28 @@ document.body.setAttribute('data-sedes-custom','1');
       q=search?search.value.trim():q;
       var box=document.querySelector('[data-sedes]');
       function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+      var mapSelect=document.getElementById('sede-map-select');
+      function extraerCoords(url){
+        var s=String(url||'');
+        var m=s.match(/daddr=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+          ||s.match(/[?&]ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+          ||s.match(/destination=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+          ||s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+        if(!m)return null;
+        var lat=Number(m[1]),lon=Number(m[2]);
+        if(!isFinite(lat)||!isFinite(lon)||lat<-90||lat>90||lon<-180||lon>180)return null;
+        return [lat,lon];
+      }      if(mapSelect&&!mapSelect.dataset.ready){
+        mapSelect.dataset.ready='1';
+        mapSelect.innerHTML='<option value="">Vista regional</option>'+j.data.map(function(s,index){return '<option value="'+index+'">'+esc(s.name)+'</option>'}).join('');
+        mapSelect.addEventListener('change',function(){
+          var frame=document.getElementById('sede-map-frame'),large=document.getElementById('sede-map-large');
+          var sede=mapSelect.value!==''?j.data[Number(mapSelect.value)]:null;
+          var coords=sede?extraerCoords(sede.map_url):null;
+          if(coords){var lat=coords[0],lon=coords[1];var bbox=(lon-0.02).toFixed(5)+','+(lat-0.015).toFixed(5)+','+(lon+0.02).toFixed(5)+','+(lat+0.015).toFixed(5);frame.src='https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik&marker='+lat+','+lon;frame.title='Ubicación oficial de '+sede.name;large.href='https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon;}
+          else{frame.src='https://www.openstreetmap.org/export/embed.html?bbox=-77.65%2C-8.55%2C-75.8%2C-5.55&layer=mapnik';frame.title='Mapa geográfico de San Martín y Alto Amazonas';large.href='https://www.openstreetmap.org/#map=8/-7.05/-76.725';}
+        });
+      }
       var provs=j.provincias||[];
       if(chips&&!chips.dataset.ready){
         chips.dataset.ready='1';
@@ -145,16 +168,16 @@ document.body.setAttribute('data-sedes-custom','1');
       box.innerHTML=lista.map(function(s){
         var maps=s.map_url?s.map_url:'https://www.gob.pe/institucion/csjsanmartin/sedes';
         return '<article class="sede-card'+(s.is_central?' is-central':'')+'">'
+           +(s.image_url?'<figure class="sede-official-photo"><img src="'+esc(s.image_url)+'" alt="'+esc(s.image_caption||s.name)+'" loading="lazy" width="640" height="360"><figcaption><a href="'+esc(s.image_source)+'" target="_blank" rel="noopener">'+esc(s.image_caption)+' ↗</a></figcaption></figure>':'<div class="sede-photo-unavailable">Fotografía oficial no localizada</div>')
           +'<div class="sede-head"><span class="sede-badge" aria-hidden="true">'+esc(sedeCode(s.name))+'</span>'
           +'<div><h3>'+esc(s.name)+'</h3>'+(s.is_central?'<span class="sede-flag">Sede Central</span>':'')+'</div></div>'
           +'<p class="sede-addr">'+esc(s.address||'')+'</p>'
           +(s.province_district?'<p class="sede-meta">'+ICONS.pin+esc(s.province_district)+'</p>':'')
           +((s.hours||s.mesa_hours)?'<div class="sede-hours">'+(s.hours?'<span><b>Atención</b>'+esc(s.hours)+'</span>':'')+(s.mesa_hours?'<span><b>Mesa de Partes</b>'+esc(s.mesa_hours)+'</span>':'')+'</div>':'')
-          +'<div class="sede-foot">'+(s.phone?'<span class="sede-tel">'+ICONS.phone+esc(s.phone)+'</span>':'')
+          +'<div class="sede-foot">'+(s.phone?'<div class="sede-contact-data"><a class="sede-tel" href="tel:'+esc(s.phone_kind==='central'?'+5142582080':s.phone.replace(/[^+0-9]/g,''))+'">'+ICONS.phone+esc(s.phone)+'</a><small>'+(s.phone_kind==='central'?'Central telefónica':'Teléfono de la sede')+'</small>'+(s.phone_extension?'<div class="sede-extension"><strong>'+esc(s.phone_extension)+'</strong><span>'+esc(s.phone_office)+'</span></div>':'')+'</div>':'')
           +'<a class="sede-map" target="_blank" rel="noopener" href="'+esc(maps)+'">Abrir mapa <b aria-hidden="true">↗</b></a></div></article>';
       }).join('')||'<p class="empty-note">Sin coincidencias'+(prov?' en '+esc(prov):'')+'. Prueba con otro término o consulta el <a class="text-link" target="_blank" rel="noopener" href="https://www.gob.pe/institucion/csjsanmartin/sedes">directorio oficial ↗</a></p>';
-      var c=document.querySelector('[data-sedes-count]');
-      if(c)c.textContent=String(j.total??j.data.length);
+      document.querySelectorAll('[data-sedes-count]').forEach(function(c){c.textContent=String(j.total??j.data.length)});
       document.querySelectorAll('[data-sedes-provincias]').forEach(function(el){el.textContent=String(provs.length)});
     }).catch(function(){
       dataPromise=null;

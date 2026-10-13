@@ -1,0 +1,49 @@
+.news-detail{--ink:#17263e;--red:#790e29;--muted:#4b607e;background:#fff}
+.news-detail .topline{background:#25282c}
+.news-detail .header-inner{min-height:82px}
+.news-detail .brand,.news-detail .brand img{height:58px}
+.news-detail .brand img{max-width:250px}
+.news-detail #contenido{position:relative;isolation:isolate}
+.news-detail #contenido{overflow:hidden}
+.news-detail .article-wrap{max-width:1200px;padding-top:0;padding-bottom:40px}
+.news-detail .article-content{max-width:none}
+.news-detail .breadcrumbs{font-size:12px;margin-bottom:24px;color:#4b607e}
+.news-detail .breadcrumbs a{color:var(--red)}
+/* A single full-width header surface, sized by the article text. */
+.news-detail .article-heading{position:relative;isolation:isolate;margin-bottom:28px;max-width:none;padding:30px 0 28px}
+.news-detail .article-heading:before{content:"";position:absolute;z-index:-2;top:0;bottom:0;left:calc(50% - 50vw);width:100vw;background:linear-gradient(90deg,#f8f9fc 0%,#f8f9fc 28%,#f8f9fcf5 42%,#f8f9fcbd 57%,#f8f9fc45 76%,#6b0c2799 100%),url('assets/corteportada.jpeg') right center/auto 120% no-repeat,#f8f9fc;background-size:100% 100%,cover;background-position:center,center 42%;background-repeat:no-repeat;pointer-events:none}
+.news-detail .article-heading:after{content:"";position:absolute;z-index:-1;top:0;bottom:0;right:calc(50% - 50vw);width:42vw;background:linear-gradient(135deg,rgba(102,11,35,0) 20%,rgba(102,11,35,.03) 38%,rgba(102,11,35,.15) 57%,rgba(102,11,35,.32) 78%,rgba(102,11,35,.42) 100%);pointer-events:none}
+.news-detail .article-heading .breadcrumbs{margin:0 0 24px}
+.news-detail .breadcrumbs svg{width:14px;height:14px;vertical-align:-2px;margin-right:7px}
+.news-detail .article-category{background:var(--red);color:#fff;border:0;border-radius:30px;padding:8px 16px;font-size:11px;letter-spacing:.04em}
+.news-detail .article-heading h1{font-family:var(--display);font-size:clamp(32px,4vw,52px);font-weight:700;letter-spacing:-.018em;line-height:1.15;color:var(--ink);margin:14px 0 18px;max-width:900px;text-wrap:balance}
+.news-detail .article-meta{color:#4b607e;font-size:14px;gap:18px;text-transform:none;letter-spacing:0;font-weight:500}
+.news-detail .article-meta span{display:flex;align-items:center;gap:9px}
+.news-detail .article-meta svg{width:18px;height:18px;flex:none}
+.news-detail .article-lead{font-family:var(--serif);font-size:18px;line-height:1.65;max-width:740px;color:#405676;margin:22px 0 0}
+.news-detail .news-gallery{padding:14px;border:1px solid #e9edf3;border-radius:14px;margin:0 0 26px;position:relative;box-shadow:0 4px 18px #23385405}
+.news-detail .gallery-heading h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.news-detail .gallery-heading{margin:0}
+.news-detail .gallery-controls{padding:0 0 10px;margin-left:auto;justify-content:flex-end}
+.news-detail .gallery-controls>span{font-size:12px}
+.news-detail .gallery-layout{grid-template-columns:minmax(0,1fr) 128px;gap:16px}
+.news-detail .gallery-layout.single-photo{grid-template-columns:minmax(0,1fr)}
+.news-detail .gallery-main{height:480px;border-radius:9px;background:#f4f5f7}
+.news-detail .gallery-main>img{object-fit:contain}
+.news-detail .gallery-expand{top:18px;right:18px;display:flex;align-items:center;gap:9px;background:#fff;color:#243d61;padding:12px 18px;font-weight:600}
+.news-detail .gallery-expand svg{width:19px;height:19px}
+.news-detail .gallery-layout .gallery-thumbnails{max-height:480px;padding:0 4px;gap:12px}
+.news-detail .gallery-layout .gallery-thumb{height:94px;min-height:94px;border-radius:9px}
+.news-detail .gallery-thumb.active{border-color:#a90932}
+.news-detail .article-body{font-family:var(--serif);font-size:21px;line-height:1.65;color:#344f74;max-width:950px}
+.news-detail .article-body p{margin:0 0 24px}
+.news-detail .article-details{margin-bottom:26px}
+.article-sharing{display:flex;align-items:center;gap:12px;border:1px solid #e3e8ef;border-radius:12px;padding:14px 24px;background:#fbfcfe;color:#263f63;font-size:14px}
+.article-sharing strong{margin-right:14px;font-weight:600}
+.article-sharing svg{width:20px;height:20px;flex:none}
+.article-social{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;color:#fff!important;font-family:Arial,sans-serif;font-weight:700;font-size:19px;background:#1965cf;text-decoration:none}
+.article-social.share-x{background:#151515}.article-social.share-whatsapp{background:#10ad43}.article-social.share-linkedin{background:#0878b6;font-size:15px}
+.news-detail .footer{background:linear-gradient(110deg,#360a15,#510e20);border-top:0}
+.news-detail .footer-column>b{color:#f2d5a4}
+@media(max-width:760px){.news-detail .header-inner{min-height:72px}.news-detail .brand,.news-detail .brand img{height:48px}.news-detail .brand img{max-width:200px}.news-detail .article-heading{padding:24px 0}.news-detail .article-heading:before{background:linear-gradient(90deg,#f8f9fcfa,#f8f9fce8),url('assets/corteportada.jpeg') right center/auto 100% no-repeat;background-size:100% 100%,cover;background-position:center,center;background-repeat:no-repeat}.news-detail .article-heading:after{display:none}.news-detail .article-heading h1{font-size:32px;line-height:1.22}.news-detail .article-meta{font-size:12px;gap:8px}.news-detail .article-lead{font-size:18px}.news-detail .news-gallery{padding:10px}.news-detail .gallery-layout{grid-template-columns:1fr;gap:10px}.news-detail .gallery-main{height:auto;aspect-ratio:4/3;min-height:0}.news-detail .gallery-layout .gallery-thumbnails{flex-direction:row;max-height:none;padding:0 0 4px}.news-detail .gallery-layout .gallery-thumb{width:80px;height:62px;min-height:62px}.news-detail .gallery-expand{top:10px;right:10px;padding:9px 12px;font-size:11px}.news-detail .article-body{font-size:18px}.article-sharing{flex-wrap:wrap;padding:14px;gap:10px}.article-sharing strong{margin-right:0}}
+@media print{.news-detail .article-heading:before,.news-detail .article-heading:after,.article-sharing,.news-detail .gallery-controls,.news-detail .gallery-thumbnails,.news-detail .gallery-expand{display:none!important}.news-detail .article-wrap{max-width:none;padding:0}.news-detail .gallery-layout{display:block}.news-detail .gallery-main{height:300px}.news-detail .article-body{font-size:12pt;color:#000}.news-detail .article-heading h1{font-size:28pt}}

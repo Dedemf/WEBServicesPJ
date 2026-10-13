@@ -3,8 +3,8 @@
 # archivo no se usa: config/ y .env van fuera del alcance web (ver DEPLOY-cpanel.md).
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # Bloquear carpetas privadas vía web
-  RewriteRule ^(config|database)/ - [R=404,L]
+  # Bloquear carpetas privadas vía web (nunca deben llegar a public_html)
+  RewriteRule ^(config|database|storage|tools)/ - [R=404,L]
   # Metadatos de control de versiones y dotfiles (.git, .env, .gitignore…)
   RewriteRule (^|/)\. - [R=404,L]
 </IfModule>

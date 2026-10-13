@@ -32,17 +32,22 @@ Si NO lo permite: copiar el contenido de `public/` a `public_html/` y
 
 ## 3. Pasos de instalación
 
-1. En cPanel → MySQL: crear BD `portal_csjsm` (utf8mb4_unicode_ci) y usuario
-   con permisos mínimos (SELECT, INSERT, UPDATE, DELETE).
+1. En cPanel → MySQL: crear BD `portal_csjsm` (utf8mb4_unicode_ci) y DOS usuarios:
+   - `portal_web`: solo `SELECT, INSERT, UPDATE, DELETE` (lo usa el portal, va en `.env`).
+   - `portal_deploy`: con `CREATE, ALTER, INDEX, DROP` solo para migraciones por SSH.
+   Nunca uses `root` ni habilites acceso remoto a MySQL (solo `localhost`).
 2. Crea la BD vacía `portal_csjsm` (utf8mb4_unicode_ci) y ejecuta el
-   migrador por SSH/terminal: `php database/migrate.php`
+   migrador por SSH/terminal con el usuario deploy: `php database/migrate.php`
    (aplica `database/migraciones/` en orden y deja todo listo).
 3. Copiar `.env.example` a `.env` (fuera del alcance web) con credenciales
    reales, `APP_ENV=production` y la URL definitiva. **Nunca subir `.env` al repo.**
-4. Subir archivos por SFTP/Administrador de archivos. Permisos: 644 archivos, 755 carpetas.
+   Completa además `TRUSTED_PROXIES` solo si usas Cloudflare/CDN, y `UPLOADS_QUOTA_MB=500`.
+4. Subir archivos por SFTP/Administrador de archivos. Permisos: 644 archivos, 755 carpetas, `.env` 440.
+   NO subir: `.git/`, `tools/`, `storage/logs/`, `database/crear-admin.php` (después del paso 5).
 5. Crear el admin por SSH: `php database/crear-admin.php` (o temporalmente por
    terminal de cPanel). Borrar o bloquear ese script después.
-6. Activar SSL y comprobar la redirección HTTPS del `.htaccess`.
+6. Activar SSL (AutoSSL) y comprobar redirección HTTPS + cabeceras del `.htaccess`
+   (HSTS, CSP, X-Frame-Options). Verifica con https://securityheaders.com.
 7. Entrar al panel, cambiar la clave inicial (obligatorio) y publicar el contenido.
 
 ## 4. Pruebas de aceptación (antes de publicar)
@@ -52,8 +57,9 @@ Si NO lo permite: copiar el contenido de `public/` a `public_html/` y
 - [ ] 5 intentos fallidos bloquean 10 minutos (rate-limit)
 - [ ] CSRF: formularios sin token son rechazados (403)
 - [ ] Servicios sin URL no se publican como botón
-- [ ] Subida rechaza PHP/Ejecutables y archivos >5 MB
-- [ ] `tudominio/config/`, `/database/`, `/.env` devuelven 403
+- [ ] Subida rechaza PHP/Ejecutables y archivos >5 MB, y re-encodea a JPG/PNG/WebP
+- [ ] `tudominio/config/`, `/database/`, `/.env`, `/.git`, `/tools/`, `/storage/` devuelven 403/404
+- [ ] Cabeceras: CSP, HSTS, X-Content-Type-Options, X-Frame-Options presentes
 - [ ] Responsive móvil/tablet/escritorio, foco visible, sin errores en consola
 - [ ] Copia de seguridad de BD probada + procedimiento de restauración
 

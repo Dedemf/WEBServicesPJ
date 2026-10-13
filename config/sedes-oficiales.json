@@ -1,0 +1,116 @@
+{
+  "verified_at": "2026-10-13",
+  "directory_source": "https://www.gob.pe/institucion/csjsanmartin/sedes",
+  "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+  "sedes": {
+    "Sede Central · Moyobamba": {
+      "phone_extension": "31001",
+      "phone_office": "Mesa de Partes de Presidencia",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/corteportada.jpeg",
+      "image_source": "https://www.gob.pe/institucion/csjsanmartin/sedes",
+      "image_caption": "Fachada de la sede central"
+    },
+    "Sede Juzgados Moyobamba · 20 de Abril": {
+      "phone_extension": "31112",
+      "phone_office": "Módulo de Atención al Usuario",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede Tarapoto · Martínez de Compañón": {
+      "phone_extension": "31724",
+      "phone_office": "Mesa de Partes NCPP",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede Extra Penal Tarapoto": {
+      "phone_extension": "31049",
+      "phone_office": "Administración Tarapoto",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede Juanjuí": {
+      "phone_extension": "31750",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/sedes/oficial-4.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_visitas_juanjui_2025",
+      "image_caption": "Visita institucional a la sede de Juanjuí · 2025",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/5b9c1500449e2d979e0ddee5406a4592/3.jpg?MOD=AJPERES&CACHEID=5b9c1500449e2d979e0ddee5406a4592"
+    },
+    "Sede Lamas": {
+      "phone_extension": "31901",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/sedes/oficial-5.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_visita_lamas_2025",
+      "image_caption": "Visita institucional a la sede de Lamas · 2025",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/c9000780449ea774ab21ebe5406a4592/7094e55a-b0f9-4dd1-9012-ad7cec68ffc2.jpg?MOD=AJPERES&CONVERT_TO=url&CACHEID=c9000780449ea774ab21ebe5406a4592"
+    },
+    "Sede Picota": {
+      "phone_extension": "31817",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/sedes/oficial-6.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_picota_2025",
+      "image_caption": "Visita institucional a Sede Picota · 2025",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/429ebb80454443a7b691fee5406a4592/8dca2823-4691-4f41-9f5c-bb6a1fc7fc94.jpg?MOD=AJPERES&CACHEID=429ebb80454443a7b691fee5406a4592"
+    },
+    "Sede Bellavista": {
+      "phone_extension": "31805",
+      "phone_office": "Apoyo Administrativo",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/sedes/oficial-7.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_bellavista_2025",
+      "image_caption": "Visita institucional a Sede Bellavista · 2025",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/dbc46d8045e411dbab1bebe5406a4592/557605417_122158943420606421_6472778196944858078_n.jpg?MOD=AJPERES&CACHEID=dbc46d8045e411dbab1bebe5406a4592"
+    },
+    "Sede Rioja": {
+      "phone_extension": "31628",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/sedes/oficial-8.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_rioja_2",
+      "image_caption": "Visita institucional a la sede de Rioja · 2022",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/8d98c880474247a7b033b3ac3a3d691d/3.jpg?MOD=AJPERES&CONVERT_TO=url&CACHEID=8d98c880474247a7b033b3ac3a3d691d"
+    },
+    "Sede Nueva Cajamarca": {
+      "phone_extension": "31875",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede San José de Sisa": {
+      "phone_extension": "31821",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede Tocache": {
+      "phone_extension": "31786",
+      "phone_office": "Mesa de Partes",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede Soritor": {
+      "phone_extension": "31831",
+      "phone_office": "Mesa de Partes JPL",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view"
+    },
+    "Sede Yurimaguas": {
+      "phone_extension": "31765",
+      "phone_office": "Central de Notificaciones",
+      "phone_source": "https://drive.google.com/file/d/1LAwGdy-0BTELUoucSPevOByZr_pc_TlN/view",
+      "image_url": "assets/sedes/oficial-13.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_acondicionamiento",
+      "image_caption": "Acondicionamiento de la sede de Yurimaguas · 2021",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/d52f058044c1e8d7906a94c9d91bd6ff/1+%28Copy%29.jpeg?MOD=AJPERES&CACHEID=d52f058044c1e8d7906a94c9d91bd6ff"
+    },
+    "Sede Saposoa": {
+      "image_url": "assets/sedes/oficial-14.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_sapasoa_visita",
+      "image_caption": "Visita institucional a la sede de Saposoa · 2021",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/87bb2d804430fe0bb67db6c9d91bd6ff/FOTO+1+%28Copy%29.jpg?MOD=AJPERES&CACHEID=87bb2d804430fe0bb67db6c9d91bd6ff"
+    },
+    "Sede Santa Rosa": {
+      "image_url": "assets/sedes/oficial-15.jpg",
+      "image_source": "https://www.pj.gob.pe/wps/wcm/connect/cortesuperiorsanmartinpj/s_csj_san_martin_nuevo/as_inicio/as_imagen_prensa/as_noticias/csjsm_n_santa_rosa_1",
+      "image_caption": "Visita institucional a Sede Santa Rosa · 2022",
+      "image_original_url": "https://www.pj.gob.pe/wps/wcm/connect/5236b900477138059406b7ac3a3d691d/2.jpg?MOD=AJPERES&CACHEID=5236b900477138059406b7ac3a3d691d"
+    }
+  }
+}
