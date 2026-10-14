@@ -30,6 +30,18 @@ Si el hosting permite fijar el document root en `public/`, subir tal cual.
 Si NO lo permite: copiar el contenido de `public/` a `public_html/` y
 `config/` con `.env` a una carpeta hermana NO pública (las rutas ya sirven).
 
+## 2b. Qué subir y qué NO subir (paquete de producción)
+
+Subir a `public_html/`: `*.html`, `*.css`, `*.js`, `assets/`, `favicon.svg`,
+`robots.txt`, `sitemap.xml`, `.htaccess`, `api/`, `uploads/` (con su `.htaccess`
+y `.gitkeep`; las fotos viajan con el backup, no con Git).
+
+Subir a `privado/` (fuera de web): `config/`, `.env`, `database/` (solo para
+correr `migrate.php` y `crear-admin.php`; borrar `crear-admin.php` después).
+
+NO subir jamás: `.git/`, `tools/` (incluye `cloudflared.exe` de 54 MB),
+`storage/logs/`, `docs/`, `*.md` de raíz salvo necesidad, `.env` dentro de web.
+
 ## 3. Pasos de instalación
 
 1. En cPanel → MySQL: crear BD `portal_csjsm` (utf8mb4_unicode_ci) y DOS usuarios:
@@ -58,6 +70,7 @@ Si NO lo permite: copiar el contenido de `public/` a `public_html/` y
 - [ ] CSRF: formularios sin token son rechazados (403)
 - [ ] Servicios sin URL no se publican como botón
 - [ ] Subida rechaza PHP/Ejecutables y archivos >5 MB, y re-encodea a JPG/PNG/WebP
+- [ ] Equipo: alta con foto/cargo/área desde el panel se ve en Nosotros agrupado por área
 - [ ] `tudominio/config/`, `/database/`, `/.env`, `/.git`, `/tools/`, `/storage/` devuelven 403/404
 - [ ] Cabeceras: CSP, HSTS, X-Content-Type-Options, X-Frame-Options presentes
 - [ ] Responsive móvil/tablet/escritorio, foco visible, sin errores en consola

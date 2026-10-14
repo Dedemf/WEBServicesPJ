@@ -49,7 +49,7 @@ if(document.body.hasAttribute('data-sedes-custom')){
 }else{
 function sedeCard(s){
   var central=!!s.is_central;
-  var maps=s.map_url?s.map_url:'https://www.gob.pe/institucion/csjsanmartin/sedes';
+  var maps=(s.map_url&&/^https:\/\//i.test(s.map_url))?s.map_url:'https://www.gob.pe/institucion/csjsanmartin/sedes';
   return '<article class="sede-card'+(central?' is-central':'')+'" data-province="'+esc(s.province||'')+'">'
     +'<div class="sede-head"><span class="sede-badge" aria-hidden="true">'+esc(initials(s.name))+'</span>'
     +'<div><h3>'+esc(s.name)+'</h3>'

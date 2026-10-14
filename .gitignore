@@ -5,6 +5,8 @@
 public/uploads/noticias/*
 !public/uploads/noticias/.gitkeep
 !public/uploads/noticias/.htaccess
+public/uploads/equipo/*
+!public/uploads/equipo/.gitkeep
 
 # Sistema y editores
 Thumbs.db
@@ -15,4 +17,7 @@ Desktop.ini
 
 # Logs de errores (nunca versionar)
 /storage/
+
+# Binario del túnel local (54 MB, solo desarrollo; jamás a producción)
+/tools/cloudflared.exe
 

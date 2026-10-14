@@ -66,6 +66,7 @@ if ($action === 'login') {
 }
 
 if ($action === 'logout') {
+    check_csrf();
     $u = current_user();
     if ($u) audit((int) $u['id'], 'logout', 'usuarios', (int) $u['id']);
     session_unset();

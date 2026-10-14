@@ -131,6 +131,58 @@ function buildFotosFormData(id,fotos,primaryIdx){
 }
 /* ---- Toasts lado derecho + subida en segundo plano ---- */
 let activeUploadToastId=null;
+let uploadsActivas=0;
+let navegacionPendiente=null;
+let salidaPermitida=false;
+function terminarSubida(){
+  uploadsActivas=Math.max(0,uploadsActivas-1);
+  if(uploadsActivas===0){cerrarAlertaCarga();}
+}
+function mostrarAlertaCarga(destino){
+  navegacionPendiente=destino||null;
+  if(document.querySelector('#upload-guard-modal'))return;
+  const box=document.createElement('div');
+  box.id='upload-guard-modal';box.className='modal-overlay';
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','upload-guard-title');
+  box.innerHTML=`<div class="modal-card" role="document">
+    <h3 id="upload-guard-title">Se está cargando tu publicación…</h3>
+    <p>Espera a que termine la subida antes de salir, o la carga se cancelará y tendrás que volver a publicarla.</p>
+    <div class="modal-actions">
+      <button type="button" class="button button-red" data-g="esperar">Esperar a que termine</button>
+      <button type="button" class="button button-outline-dark" data-g="salir">Salir de todos modos</button>
+    </div></div>`;
+  document.body.appendChild(box);
+  box.querySelector('[data-g="esperar"]').addEventListener('click',()=>cerrarAlertaCarga(true));
+  box.querySelector('[data-g="salir"]').addEventListener('click',()=>{
+    const destino=navegacionPendiente;navegacionPendiente=null;
+    cerrarAlertaCarga(false);
+    salidaPermitida=true;
+    if(typeof destino==='function'){destino();}
+    else if(destino){location.href=destino;}
+  });
+  box.querySelector('[data-g="esperar"]').focus();
+}
+function cerrarAlertaCarga(soloModal){
+  const box=document.querySelector('#upload-guard-modal');
+  if(box)box.remove();
+  if(soloModal!==true)navegacionPendiente=null;
+}
+// Aviso del navegador al recargar/cerrar con subida en curso.
+window.addEventListener('beforeunload',function(e){
+  if(uploadsActivas>0&&!salidaPermitida){e.preventDefault();e.returnValue='';}
+});
+// Intercepta clics en enlaces mientras hay subida en curso (fase de captura,
+// para frenar la navegación antes que cualquier otro manejador).
+document.addEventListener('click',function(e){
+  if(uploadsActivas===0)return;
+  const link=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+  if(!link||link.target==='_blank'||(link.href&&link.href.startsWith('javascript:')))return;
+  const url=link.getAttribute('href')||'';
+  if(url.startsWith('#'))return;
+  e.preventDefault();
+  e.stopPropagation();
+  mostrarAlertaCarga(link.href);
+},true);
 function toastStack(){let s=document.querySelector('#toast-stack');if(!s){s=document.createElement('div');s.id='toast-stack';s.className='toast-stack';s.setAttribute('aria-live','polite');document.body.appendChild(s)}return s}
 function showToast(kind,title,msg,opts={}){
   const stack=toastStack();
@@ -202,9 +254,31 @@ function progresoSubida(texto){
   if(info)info.textContent=texto;
   if(activeUploadToastId)updateToast(activeUploadToastId,texto,null);
 }
+function restoreNewsDraft(backup){
+  // Restaura el borrador solo si el usuario no empezó otro texto mientras subía.
+  const curTitle=document.querySelector('#news-title').value.trim();
+  const curSummary=document.querySelector('#news-summary').value.trim();
+  const curBody=document.querySelector('#news-body').value.trim();
+  if(curTitle||curSummary||curBody)return false;
+  document.querySelector('#edit-id').value=backup.editId||'';
+  document.querySelector('#news-title').value=backup.title||'';
+  document.querySelector('#news-summary').value=backup.summary||'';
+  document.querySelector('#news-body').value=backup.body||'';
+  document.querySelector('#news-date').value=backup.published_at||localDate();
+  document.querySelector('#news-category').value=backup.category||'Institucional';
+  document.querySelector('#news-video').value=backup.video||'';
+  const pos=String(backup.featured||0);
+  const radio=document.querySelector('input[name="news-position"][value="'+pos+'"]');
+  if(radio)radio.checked=true;
+  document.querySelector('#form-title').textContent=backup.editId?'Editar noticia':'Nueva noticia';
+  editingPhotos=Array.isArray(backup.photos)?backup.photos:[];
+  primaryPhotoIndex=Math.max(0,Math.min(backup.primaryPhotoIndex||0,Math.max(0,editingPhotos.length-1)));
+  renderPhotoPreview();updatePhotoSummary();
+  return true;
+}
 /* Sube la noticia sin bloquear el panel: el formulario se libera de inmediato
    y el avance + resultado se muestran en un toast al lado derecho. */
-async function uploadNewsBackground(snap,featured,toastId,replaceId=''){
+async function uploadNewsBackground(snap,featured,toastId,backup,replaceId=''){
   activeUploadToastId=toastId;
   const nuevas=snap.nuevas||[];
   let id=null,totalFotos=0,rechazadas=0;
@@ -231,6 +305,7 @@ async function uploadNewsBackground(snap,featured,toastId,replaceId=''){
     updateToast(toastId,'Actualizando listado…',95);
     newsPage=1;await renderManaged();
     activeUploadToastId=null;
+    terminarSubida();
     if(rechazadas){
       resolveToast(toastId,'error','Publicación cargada con observaciones',`Se guardó “${snap.title||'la noticia'}” con ${totalFotos} foto(s). ${rechazadas} archivo(s) fueron rechazados (JPG/PNG/WebP de menos de 5 MB).`,9000);
     }else{
@@ -242,19 +317,51 @@ async function uploadNewsBackground(snap,featured,toastId,replaceId=''){
       activeUploadToastId=null;
       updateToast(toastId,'Espacio de portada ocupado: elige qué hacer…',null);
       const decision=await new Promise(resolve=>openFeaturedModal(e.data.destacadas,(choice,selId)=>resolve({choice,id:selId}),featured));
-      if(decision.choice==='cancel'){resolveToast(toastId,'info','Subida en pausa','Elegiste no publicar por ahora. El borrador se limpió; vuelve a redactar si lo necesitas.',7000);return}
+      if(decision.choice==='cancel'){resolveToast(toastId,'info','Subida en pausa','Elegiste no publicar por ahora. El borrador se limpió; vuelve a redactar si lo necesitas.',7000);terminarSubida();return}
       activeUploadToastId=toastId;
-      if(decision.choice==='plain'){await uploadNewsBackground(snap,0,toastId);return}
-      await uploadNewsBackground({...snap,editId:id||snap.editId},featured,toastId,decision.id);
+      if(decision.choice==='plain'){await uploadNewsBackground(snap,0,toastId,backup);return}
+      await uploadNewsBackground({...snap,editId:id||snap.editId},featured,toastId,backup,decision.id);
       return;
     }
     activeUploadToastId=null;
-    resolveToast(toastId,'error','No se pudo cargar la publicación',e.message||'Error de conexión. Revisa tu internet e inténtalo de nuevo.',9000);
+    // Si nada se guardó en el servidor, el borrador se puede restaurar sin duplicar.
+    const nadaGuardado=!id;
+    const esValidacion=e.status===400||e.status===422;
+    const sesionPerdida=e.status===401;
+    const restaurado=nadaGuardado&&backup?restoreNewsDraft(backup):false;
+    terminarSubida();
+    const msgBase=e.message||'Error de conexión. Revisa tu internet e inténtalo de nuevo.';
+function showLoginView(mensaje){
+  // Vuelve al login sin recargar (conserva el borrador restaurado en el editor).
+  currentUser=null;
+  document.querySelector('#dashboard').hidden=true;
+  document.querySelector('#auth-view').hidden=false;
+  setLoginMode();
+  if(mensaje){const e=document.querySelector('#auth-error');if(e){e.textContent=mensaje;e.hidden=false}}
+  detectBackend().then(u=>{if(u)showDashboard({id:u.id,name:u.name,username:u.username,role:u.role})});
+}
+    const msgFinal=sesionPerdida
+      ?'Tu sesión expiró o se cerró. Inicia sesión de nuevo y vuelve a publicarla.'+(restaurado?' Tu borrador se restauró en el editor.':'')
+      :(esValidacion||nadaGuardado)?msgBase+(restaurado?' Tu borrador se restauró en el editor para corregirlo.':'')
+      :msgBase+' Revisa el listado: pudo guardarse parcialmente, edítala en vez de duplicarla.';
+    resolveToast(toastId,'error','No se pudo cargar la publicación',msgFinal,9000);
+    if(sesionPerdida)showLoginView('Tu sesión expiró o se cerró. Inicia sesión de nuevo: tu borrador sigue en el editor.');
   }
 }
 async function submitNewsToApi(featured,replaceId=''){
   // Compatibilidad: si se llama sin snapshot (reintento del modal), usa el formulario actual.
   const snap=snapshotNewsForm(featured);
+  // Validación previa local (mismas reglas del servidor): evita borrar el
+  // borrador por un error evitable y avisa al instante en el editor + toast.
+  const preverror=snap.title.length<5?'El título es muy corto (mínimo 5 caracteres).'
+    :snap.summary.length<10?'Agrega un resumen (mínimo 10 caracteres).'
+    :!snap.body?'El contenido está vacío. Escribe el cuerpo de la noticia.':'';
+  if(preverror){
+    const m=document.querySelector('#form-error');
+    m.textContent=preverror;m.hidden=false;
+    showToast('error','Revisa tu publicación',preverror,{ms:8000});
+    return;
+  }
   if(snap.nuevas.length>MAX_FOTOS){
     const m=document.querySelector('#form-error');
     m.textContent=`Seleccionaste ${snap.nuevas.length} fotos y el máximo es ${MAX_FOTOS} por noticia. Quita ${snap.nuevas.length-MAX_FOTOS} y vuelve a intentarlo.`;
@@ -263,9 +370,13 @@ async function submitNewsToApi(featured,replaceId=''){
     return;
   }
   const toastId=showToast('uploading','Subiendo publicación…',snap.nuevas.length?`Preparando ${snap.nuevas.length} foto(s) de “${snap.title||'tu noticia'}”…`:'Guardando tu publicación…',{progress:true});
+  // Respaldo por si la validación del servidor rechaza: se restaura en el editor.
+  const backup={editId:snap.editId,title:snap.title,summary:snap.summary,body:snap.body,published_at:snap.published_at,category:snap.category,video:snap.video,featured:featured,photos:[...editingPhotos],primaryPhotoIndex:primaryPhotoIndex};
+  uploadsActivas++;
+  salidaPermitida=false;
   // Libera el formulario de inmediato para seguir trabajando.
   clearEditor();
-  uploadNewsBackground(snap,featured,toastId,replaceId);
+  uploadNewsBackground(snap,featured,toastId,backup,replaceId);
 }
   function parsePhotos(value){
 if(!value)return [];
@@ -318,11 +429,11 @@ if(API_MODE){
   try{
     const r=await api('api/admin/noticias.php?action=listar');
     apiNewsCache=r.data.map(n=>({id:n.id,title:n.title,summary:n.summary,body:n.body,date:(n.published_at||'').slice(0,10),category:n.category,featured:Number(n.featured)>0,position:Number(n.featured)||0,photos:parsePhotos(n.photos),primaryPhotoIndex:n.primary_photo_index||0,image:n.image,official:Number(n.official)===1||n.official===true,status:n.status,video_url:n.video_url||''}));
-  }catch{apiNewsCache=[]}
+  }catch(e){if(e&&e.status===401){showLoginView('Tu sesión expiró o se cerró. Inicia sesión de nuevo.');return}apiNewsCache=[]}
   entries=apiNewsCache.slice();
 }else entries=await allNews();
 if(!API_MODE&&!LOCAL_MODE){const box6=document.querySelector('#managed-news');if(box6)box6.innerHTML='<p class="manage-hint">Sin conexión con el servidor.</p>';return}
-document.querySelector('#published-count').textContent=entries.length;const box=document.querySelector('#managed-news');const newsPages=Math.max(1,Math.ceil(entries.length/NEWS_PER_PAGE));if(newsPage>newsPages)newsPage=newsPages;const shownNews=entries.slice((newsPage-1)*NEWS_PER_PAGE,newsPage*NEWS_PER_PAGE);box.innerHTML=entries.length?shownNews.map(n=>`<article class="managed-item"><div>${n.image?`<img src="${escapeHtml(n.image)}" alt="">`:'<span class="managed-thumb">CSJ</span>'}</div><div><h3>${escapeHtml(n.title)}</h3><small>${escapeHtml(n.date)} · ${escapeHtml(n.category)}${n.official?' · <b class="off-badge">Oficial</b>':''}${Number(n.position??n.featured)===2?' · Principal':Number(n.position??n.featured)===1?' · Secundaria':''}${n.status&&n.status!=='activo'?' · '+escapeHtml(n.status):''}</small><div class="managed-actions"><button type="button" data-edit="${escapeHtml(n.id)}">Editar</button><button type="button" data-delete="${escapeHtml(n.id)}">Eliminar</button></div></div></article>`).join('')+(newsPages>1?`<div class="pager"><button type="button" data-pg="prev" ${newsPage<=1?'disabled':''}>← Anterior</button><span>Página ${newsPage} de ${newsPages}</span><button type="button" data-pg="next" ${newsPage>=newsPages?'disabled':''}>Siguiente →</button></div>`:''):'<p class="manage-hint">Aún no hay noticias publicadas.</p>';box.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{newsPage+=b.dataset.pg==='next'?1:-1;renderManaged()}));box.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>editNews(button.dataset.edit)));box.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',async()=>{if(!confirm('¿Archivar esta noticia? Dejará de verse en el portal.'))return;try{if(API_MODE){const fd=new FormData();fd.append('action','archivar');fd.append('id',button.dataset.delete);await api('api/admin/noticias.php',{method:'POST',body:fd})}else await deleteNews(button.dataset.delete);renderManaged()}catch(e){alert(e.message)}}))}
+document.querySelector('#published-count').textContent=entries.length;const box=document.querySelector('#managed-news');const newsPages=Math.max(1,Math.ceil(entries.length/NEWS_PER_PAGE));if(newsPage>newsPages)newsPage=newsPages;const shownNews=entries.slice((newsPage-1)*NEWS_PER_PAGE,newsPage*NEWS_PER_PAGE);box.innerHTML=entries.length?shownNews.map(n=>`<article class="managed-item"><div>${n.image?`<img src="${escapeHtml(n.image)}" alt="">`:'<span class="managed-thumb">CSJ</span>'}</div><div><h3>${escapeHtml(n.title)}</h3><small>${escapeHtml(n.date)} · ${escapeHtml(n.category)}${n.official?' · <b class="off-badge">Oficial</b>':''}${Number(n.position??n.featured)===2?' · Principal':Number(n.position??n.featured)===1?' · Secundaria':''}${n.status&&n.status!=='activo'?' · '+escapeHtml(n.status):''}</small><div class="managed-actions"><button type="button" data-edit="${escapeHtml(n.id)}">Editar</button><button type="button" data-delete="${escapeHtml(n.id)}">Eliminar</button></div></div></article>`).join('')+(newsPages>1?`<div class="pager"><button type="button" data-pg="prev" ${newsPage<=1?'disabled':''}>← Anterior</button><span>Página ${newsPage} de ${newsPages}</span><button type="button" data-pg="next" ${newsPage>=newsPages?'disabled':''}>Siguiente →</button></div>`:''):'<p class="manage-hint">Aún no hay noticias publicadas.</p>';box.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{newsPage+=b.dataset.pg==='next'?1:-1;renderManaged()}));box.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>editNews(button.dataset.edit)));box.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',async()=>{if(!await portalConfirm({title:'Archivar noticia',message:'¿Archivar esta noticia? Dejará de verse en el portal.',okText:'Archivar'}))return;try{if(API_MODE){const fd=new FormData();fd.append('action','archivar');fd.append('id',button.dataset.delete);await api('api/admin/noticias.php',{method:'POST',body:fd})}else await deleteNews(button.dataset.delete);renderManaged()}catch(e){portalAlert('No se pudo archivar',e.message)}}))}
 async function renderUsers(){if(!currentUser||currentUser.role!=='admin')return;
 let list;
 if(API_MODE){
@@ -331,7 +442,7 @@ if(API_MODE){
     list=r.data.map(u=>({id:u.id,name:u.display_name,username:u.username,role:u.role,active:u.status==='activo',remote:true}));
   }catch{list=[]}
 }else list=getUsers();
-document.querySelector('#user-count').textContent=list.length;const box=document.querySelector('#users-list');box.innerHTML=list.map(user=>`<article class="managed-item user-item"><div class="user-avatar">${escapeHtml((user.name||user.username).slice(0,1).toUpperCase())}</div><div><h3>${escapeHtml(user.name||user.username)}</h3><small>@${escapeHtml(user.username)} · ${user.role==='admin'?'Administrador':'Editor de contenidos'} · ${user.active?'Activo':'Desactivado'}</small><div class="managed-actions">${(user.id==='admin-main'||(API_MODE&&user.username==='admin'))&&list.length<=1&&!API_MODE?'<span class="protected-user">Cuenta principal</span>':`<button type="button" data-toggle-user="${escapeHtml(String(user.id))}">${user.active?'Desactivar':'Activar'}</button><button type="button" data-delete-user="${escapeHtml(String(user.id))}">Eliminar</button>`}</div></div></article>`).join('');box.querySelectorAll('[data-toggle-user]').forEach(button=>button.addEventListener('click',async()=>{try{if(API_MODE){const fd=new FormData();fd.append('action','actualizar');fd.append('id',button.dataset.toggleUser);const target=list.find(u=>String(u.id)===button.dataset.toggleUser);fd.append('name',target.name);fd.append('role',target.role);fd.append('status',target.active?'inactivo':'activo');await api('api/admin/usuarios.php',{method:'POST',body:fd})}else{const users=getUsers();const user=users.find(item=>item.id===button.dataset.toggleUser);if(!user)return;user.active=!user.active;saveUsers(users)}renderUsers()}catch(e){alert(e.message)}}));box.querySelectorAll('[data-delete-user]').forEach(button=>button.addEventListener('click',async()=>{if(API_MODE){if(!confirm('¿Desactivar este acceso? El usuario perderá el acceso al panel.'))return;try{const fd=new FormData();fd.append('action','desactivar');fd.append('id',button.dataset.deleteUser);await api('api/admin/usuarios.php',{method:'POST',body:fd});renderUsers()}catch(e){alert(e.message)}return}if(!confirm('¿Eliminar este acceso local? El usuario perderá acceso en este navegador.'))return;saveUsers(getUsers().filter(user=>user.id!==button.dataset.deleteUser));renderUsers()}))}
+document.querySelector('#user-count').textContent=list.length;const box=document.querySelector('#users-list');box.innerHTML=list.map(user=>`<article class="managed-item user-item"><div class="user-avatar">${escapeHtml((user.name||user.username).slice(0,1).toUpperCase())}</div><div><h3>${escapeHtml(user.name||user.username)}</h3><small>@${escapeHtml(user.username)} · ${user.role==='admin'?'Administrador':'Editor de contenidos'} · ${user.active?'Activo':'Desactivado'}</small><div class="managed-actions">${(user.id==='admin-main'||(API_MODE&&user.username==='admin'))&&list.length<=1&&!API_MODE?'<span class="protected-user">Cuenta principal</span>':`<button type="button" data-toggle-user="${escapeHtml(String(user.id))}">${user.active?'Desactivar':'Activar'}</button><button type="button" data-delete-user="${escapeHtml(String(user.id))}">Eliminar</button>`}</div></div></article>`).join('');box.querySelectorAll('[data-toggle-user]').forEach(button=>button.addEventListener('click',async()=>{try{if(API_MODE){const fd=new FormData();fd.append('action','actualizar');fd.append('id',button.dataset.toggleUser);const target=list.find(u=>String(u.id)===button.dataset.toggleUser);fd.append('name',target.name);fd.append('role',target.role);fd.append('status',target.active?'inactivo':'activo');await api('api/admin/usuarios.php',{method:'POST',body:fd})}else{const users=getUsers();const user=users.find(item=>item.id===button.dataset.toggleUser);if(!user)return;user.active=!user.active;saveUsers(users)}renderUsers()}catch(e){portalAlert('No se pudo actualizar',e.message)}}));box.querySelectorAll('[data-delete-user]').forEach(button=>button.addEventListener('click',async()=>{if(API_MODE){if(!await portalConfirm({title:'Desactivar acceso',message:'¿Desactivar este acceso? El usuario perderá el acceso al panel.',okText:'Desactivar'}))return;try{const fd=new FormData();fd.append('action','desactivar');fd.append('id',button.dataset.deleteUser);await api('api/admin/usuarios.php',{method:'POST',body:fd});renderUsers()}catch(e){portalAlert('No se pudo desactivar',e.message)}return}if(!await portalConfirm({title:'Eliminar acceso',message:'¿Eliminar este acceso local? El usuario perderá acceso en este navegador.',okText:'Eliminar'}))return;saveUsers(getUsers().filter(user=>user.id!==button.dataset.deleteUser));renderUsers()}))}
 function renderPhotoPreview(){const panel=document.querySelector('#image-preview');const list=document.querySelector('#photo-list');panel.hidden=editingPhotos.length===0;list.innerHTML=editingPhotos.map((photo,index)=>`<div class="photo-preview-card ${index===primaryPhotoIndex?'is-primary':''}"><img src="${photo.src}" alt="Vista previa de la foto ${index+1}"><label><input type="radio" name="primary-photo" value="${index}" ${index===primaryPhotoIndex?'checked':''}> Principal</label><small>${formatBytes(photo.processedBytes||estimateDataUrlBytes(photo.src))}</small><button type="button" data-remove-photo="${index}" aria-label="Quitar foto ${index+1}">×</button></div>`).join('');list.querySelectorAll('[name="primary-photo"]').forEach(radio=>radio.addEventListener('change',()=>{primaryPhotoIndex=Number(radio.value);renderPhotoPreview()}));list.querySelectorAll('[data-remove-photo]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.removePhoto);editingPhotos.splice(index,1);if(index===primaryPhotoIndex)primaryPhotoIndex=0;else if(index<primaryPhotoIndex)primaryPhotoIndex--;renderPhotoPreview();updatePhotoSummary()}))}
 function updatePhotoSummary(){const info=document.querySelector('#image-optimization-info');if(!editingPhotos.length){info.textContent='';return}const original=editingPhotos.reduce((sum,photo)=>sum+(photo.originalBytes||photo.processedBytes||estimateDataUrlBytes(photo.src)),0);const processed=editingPhotos.reduce((sum,photo)=>sum+(photo.processedBytes||estimateDataUrlBytes(photo.src)),0);info.textContent=`${editingPhotos.length} ${editingPhotos.length===1?'foto procesada':'fotos procesadas'} · ${formatBytes(original)} → ${formatBytes(processed)} · marca una como principal`}
 function clearEditor(){document.querySelector('#news-form').reset();document.querySelector('#edit-id').value='';document.querySelector('#form-title').textContent='Nueva noticia';document.querySelector('#image-optimization-info').textContent='';document.querySelector('#news-date').value=localDate();document.querySelector('#form-error').hidden=true;editingPhotos=[];primaryPhotoIndex=0;compressionPromise=null;renderPhotoPreview()}
@@ -358,6 +469,16 @@ async function compressFiles(files,onProgreso){
   return resultados;
 }
 function clearUserForm(){document.querySelector('#user-form').reset();document.querySelector('#user-edit-id').value='';document.querySelector('#user-form-title').textContent='Crear usuario';document.querySelector('#save-user-button').innerHTML='Crear usuario <span>→</span>';document.querySelector('#user-error').hidden=true}
+function mostrarAvisoCambioClave(){
+  if(document.querySelector('#must-change'))return;
+  const bar=document.createElement('div');
+  bar.id='must-change';bar.className='must-change-banner';bar.setAttribute('role','alert');
+  bar.innerHTML='<b>Cambia tu contraseña temporal ahora.</b><span>Por seguridad, define tu propia clave en “Mi cuenta · cambiar contraseña” antes de seguir publicando.</span>';
+  const dash=document.querySelector('#dashboard');
+  dash.insertBefore(bar,dash.firstChild);
+  const acc=document.querySelector('.account-card');
+  if(acc)acc.open=true;
+}
 
 const authForm=document.querySelector('#auth-form');
 authForm.addEventListener('submit',async event=>{event.preventDefault();const submit=event.currentTarget.querySelector('button[type="submit"]');if(submit.disabled)return;submit.disabled=true;try{const password=document.querySelector('#password').value;try{
@@ -369,14 +490,20 @@ if(API_MODE){
   CSRF=r.csrf||CSRF;
   sessionStorage.removeItem(SESSION_KEY);
   showDashboard({id:r.user.id,name:r.user.name,username:r.user.username,role:r.user.role});
+  if(r.user.mustChange)mostrarAvisoCambioClave();
   return;
 }
 if(localBloqueado('Sin conexión con el servidor. No se puede iniciar sesión en este momento.'))return;
 const username=document.querySelector('#username').value.trim().toLocaleLowerCase('es');const user=getUsers().find(item=>item.username.toLocaleLowerCase('es')===username);if(!user||!user.active)return showError('Usuario o contraseña incorrectos, o cuenta desactivada.');const hash=user.algorithm==='legacy-sha256'?await legacyHash(password,user.salt):await hashPassword(password,user.salt);if(hash!==user.hash)return showError('Usuario o contraseña incorrectos.');sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:user.id}));showDashboard(user)}catch(e){showError(e.message||'No se pudo validar el acceso. Prueba en un navegador actualizado.')}}finally{submit.disabled=false}});
 (async()=>{const remote=await detectBackend();if(remote){showDashboard({id:remote.id,name:remote.name,username:remote.username,role:remote.role});return}if(LOCAL_MODE){try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');const user=session&&getUsers().find(item=>item.id===session.id&&item.active);if(user)showDashboard(user)}catch{}}})();
-document.querySelector('#logout-button').addEventListener('click',async()=>{if(API_MODE){try{const fd=new FormData();fd.append('action','logout');await api('api/auth.php',{method:'POST',body:fd})}catch{}}sessionStorage.removeItem(SESSION_KEY);location.reload()});
-document.querySelector('#tab-news').addEventListener('click',()=>{document.querySelector('#tab-news').classList.add('active');document.querySelector('#tab-news').setAttribute('aria-selected','true');document.querySelector('#tab-users').classList.remove('active');document.querySelector('#tab-users').setAttribute('aria-selected','false');document.querySelector('#news-panel').hidden=false;document.querySelector('#users-panel').hidden=true;var sp=document.querySelector('#services-panel');if(sp)sp.hidden=true;var ts=document.querySelector('#tab-services');if(ts){ts.classList.remove('active');ts.setAttribute('aria-selected','false')}});
-document.querySelector('#tab-users').addEventListener('click',()=>{if(!currentUser||currentUser.role!=='admin')return;document.querySelector('#tab-users').classList.add('active');document.querySelector('#tab-users').setAttribute('aria-selected','true');document.querySelector('#tab-news').classList.remove('active');document.querySelector('#tab-news').setAttribute('aria-selected','false');document.querySelector('#users-panel').hidden=false;document.querySelector('#news-panel').hidden=true;var sp2=document.querySelector('#services-panel');if(sp2)sp2.hidden=true;var ts2=document.querySelector('#tab-services');if(ts2){ts2.classList.remove('active');ts2.setAttribute('aria-selected','false')};renderUsers()});
+async function hacerLogout(){if(API_MODE){try{const fd=new FormData();fd.append('action','logout');await api('api/auth.php',{method:'POST',body:fd})}catch{}}sessionStorage.removeItem(SESSION_KEY);location.reload()}
+document.querySelector('#logout-button').addEventListener('click',async()=>{
+  // Con subida en curso, pedir confirmación en el centro en vez del aviso del navegador.
+  if(uploadsActivas>0){mostrarAlertaCarga(hacerLogout);return}
+  hacerLogout();
+});
+document.querySelector('#tab-news').addEventListener('click',()=>{document.querySelector('#tab-news').classList.add('active');document.querySelector('#tab-news').setAttribute('aria-selected','true');document.querySelector('#tab-users').classList.remove('active');document.querySelector('#tab-users').setAttribute('aria-selected','false');document.querySelector('#news-panel').hidden=false;document.querySelector('#users-panel').hidden=true;var sp=document.querySelector('#services-panel');if(sp)sp.hidden=true;var ts=document.querySelector('#tab-services');if(ts){ts.classList.remove('active');ts.setAttribute('aria-selected','false')}var ep=document.querySelector('#equipo-panel');if(ep)ep.hidden=true;var te=document.querySelector('#tab-equipo');if(te){te.classList.remove('active');te.setAttribute('aria-selected','false')}});
+document.querySelector('#tab-users').addEventListener('click',()=>{if(!currentUser||currentUser.role!=='admin')return;document.querySelector('#tab-users').classList.add('active');document.querySelector('#tab-users').setAttribute('aria-selected','true');document.querySelector('#tab-news').classList.remove('active');document.querySelector('#tab-news').setAttribute('aria-selected','false');document.querySelector('#users-panel').hidden=false;document.querySelector('#news-panel').hidden=true;var sp2=document.querySelector('#services-panel');if(sp2)sp2.hidden=true;var ts2=document.querySelector('#tab-services');if(ts2){ts2.classList.remove('active');ts2.setAttribute('aria-selected','false')};var ep2=document.querySelector('#equipo-panel');if(ep2)ep2.hidden=true;var te2=document.querySelector('#tab-equipo');if(te2){te2.classList.remove('active');te2.setAttribute('aria-selected','false')};renderUsers()});
 document.querySelector('#news-image').addEventListener('change',async event=>{const files=Array.from(event.target.files||[]);event.target.value='';if(!files.length)return;document.querySelector('#image-preview').hidden=false;const preceding=compressionPromise;const task=(async()=>{if(preceding)await preceding.catch(()=>{});const results=await compressFiles(files);const rejected=results.filter(p=>p?.error);const added=results.map((p,i)=>{if(!p||p.error)return null;const file=photoFileFromDataUrl(p.src,files[i]?.name);return {...p,file:file||files[i]||null,serverIndex:-1}}).filter(p=>p?.file);if(rejected.length){const message=document.querySelector('#form-error');message.textContent=rejected.map(p=>p.error.message).join(' ');message.hidden=false}if(editingPhotos.length===0)primaryPhotoIndex=0;if(primaryPhotoIndex>=editingPhotos.length+added.length)primaryPhotoIndex=0;editingPhotos=[...editingPhotos,...added];renderPhotoPreview();updatePhotoSummary()})();compressionPromise=task;document.querySelector('#clear-form').disabled=true;document.querySelector('#remove-all-photos').disabled=true;try{await task}catch(error){const message=document.querySelector('#form-error');message.textContent=error.message;message.hidden=false}finally{if(compressionPromise===task){compressionPromise=null;document.querySelector('#clear-form').disabled=false;document.querySelector('#remove-all-photos').disabled=false}}});
 document.querySelector('#remove-all-photos').addEventListener('click',()=>{editingPhotos=[];primaryPhotoIndex=0;compressionPromise=null;document.querySelector('#news-image').value='';renderPhotoPreview();updatePhotoSummary()});
 document.querySelector('#clear-form').addEventListener('click',event=>{event.preventDefault();clearEditor()});
@@ -384,6 +511,10 @@ document.querySelector('#news-form').addEventListener('submit',async event=>{eve
 if(compressionPromise){progresoSubida('Terminando de procesar fotos…');await compressionPromise}
 if(API_MODE){
   // Segundo plano: no se espera a la subida; el toast avisa al terminar.
+  // Antidoble-clic: ignora reenvíos accidentales en 2 segundos.
+  const ahora=Date.now();
+  if(submitNewsToApi._ultimo&&ahora-submitNewsToApi._ultimo<2000)return;
+  submitNewsToApi._ultimo=ahora;
   submitNewsToApi(selectedNewsPosition());
   return;
 }

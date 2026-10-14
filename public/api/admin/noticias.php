@@ -132,12 +132,30 @@ function reencode_image(string $tmp, string $dest, string $mime): bool {
     if ($img === false) return false;
     // Tope de megapíxeles para evitar descompresión gigante (image bomb).
     if (imagesx($img) * imagesy($img) > 40 * 1024 * 1024) { imagedestroy($img); return false; }
+    $img = noticia_enderezar_exif($img, $tmp);
     $ok = false;
     if ($mime === 'image/jpeg') $ok = @imagejpeg($img, $dest, 88);
     elseif ($mime === 'image/png') { @imagesavealpha($img, true); $ok = @imagepng($img, $dest, 6); }
     elseif ($mime === 'image/webp' && function_exists('imagewebp')) $ok = @imagewebp($img, $dest, 85);
     imagedestroy($img);
     return $ok && is_file($dest) && filesize($dest) > 0;
+}
+
+/** Endereza la imagen según su etiqueta EXIF (fotos de celular). */
+function noticia_enderezar_exif(GdImage $img, string $tmp): GdImage {
+    if (!function_exists('exif_read_data')) return $img;
+    $exif = @exif_read_data($tmp);
+    $orient = (int) ($exif['Orientation'] ?? 1);
+    if ($orient < 2 || $orient > 8) return $img;
+    if (in_array($orient, [2, 4, 5, 7], true) && function_exists('imageflip')) {
+        if ($orient === 2) imageflip($img, IMG_FLIP_HORIZONTAL);
+        elseif ($orient === 4) imageflip($img, IMG_FLIP_VERTICAL);
+        elseif ($orient === 5) { imageflip($img, IMG_FLIP_VERTICAL); $img = imagerotate($img, -90, 0); }
+        elseif ($orient === 7) { imageflip($img, IMG_FLIP_HORIZONTAL); $img = imagerotate($img, -90, 0); }
+    } elseif ($orient === 3) $img = imagerotate($img, 180, 0);
+    elseif ($orient === 6) $img = imagerotate($img, -90, 0);
+    elseif ($orient === 8) $img = imagerotate($img, 90, 0);
+    return $img;
 }
 
 /* Acepta un id de noticia con formato valido. */

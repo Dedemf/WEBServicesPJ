@@ -4,8 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#641722"><meta name="description" content="Panel de gestión de noticias de la CSJ San Martín. Acceso restringido."><link rel="icon" href="favicon.svg" type="image/svg+xml"><title>Panel de noticias | CSJ San Martín</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261014">
-<link rel="stylesheet" href="portal-ui.css?v=20261014-toastbg"><script src="admin.js?v=20261014-toastbg" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261014-crop36">
+<link rel="stylesheet" href="portal-ui.css?v=20261014-toastbg"><script src="admin.js?v=20261014-guard6" defer></script>
 </head>
 <body class="admin-body">
   <div class="topline"><div class="wrap topbar"><span><i></i> PODER JUDICIAL DEL PERÚ</span><a href="index.html">← Volver al portal</a></div></div>
@@ -34,7 +34,7 @@
           <p class="form-ok" id="acc-ok" role="status" hidden>Contraseña actualizada.</p>
         </div>
       </details>
-      <div class="admin-tabs" role="tablist" aria-label="Secciones del panel"><button type="button" class="admin-tab active" id="tab-news" role="tab" aria-selected="true">Noticias</button><button type="button" class="admin-tab" id="tab-services" role="tab" aria-selected="false">Servicios</button><button type="button" class="admin-tab" id="tab-users" role="tab" aria-selected="false" hidden>Usuarios</button></div>
+      <div class="admin-tabs" role="tablist" aria-label="Secciones del panel"><button type="button" class="admin-tab active" id="tab-news" role="tab" aria-selected="true">Noticias</button><button type="button" class="admin-tab" id="tab-services" role="tab" aria-selected="false">Servicios</button><button type="button" class="admin-tab" id="tab-equipo" role="tab" aria-selected="false">Equipo</button><button type="button" class="admin-tab" id="tab-users" role="tab" aria-selected="false" hidden>Usuarios</button></div>
       <div id="news-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-news">
         <form id="news-form" class="editor-card"><input type="hidden" id="edit-id"><div class="editor-heading"><div><span class="eyebrow">EDITOR DE CONTENIDO</span><h2 id="form-title">Nueva noticia</h2></div><button type="reset" class="reset-editor" id="clear-form">Limpiar</button></div>
           <label>Título de la noticia<input id="news-title" maxlength="110" required placeholder="Escribe un título claro"></label>
@@ -68,6 +68,18 @@
           <button class="button button-red" type="submit">Guardar servicio <span>→</span></button><p class="form-error" id="svc-error" role="alert" hidden></p>
         </form>
         <aside class="manage-card"><div class="manage-heading"><div><span class="eyebrow">CATÁLOGO</span><h2>Servicios <span id="service-count">0</span></h2></div></div><p class="manage-hint">Sin URL validada no se publica. El detalle se ve en la ficha.</p><div id="services-list" class="managed-news"></div></aside>
+      </div>
+      <div id="equipo-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-equipo" hidden>
+        <form id="team-form" class="editor-card"><input type="hidden" id="team-id"><div class="editor-heading"><div><span class="eyebrow">EQUIPO DE TRABAJO</span><h2 id="team-form-title">Nuevo integrante</h2></div><button type="reset" class="reset-editor" id="team-clear">Limpiar</button></div>
+          <label>Nombre y apellido<input id="team-name" maxlength="120" required placeholder="Ej. María Torres García"></label>
+          <div class="form-row"><label>Cargo<input id="team-role" maxlength="120" required placeholder="Ej. Coordinadora"></label><label>Área<input id="team-area" maxlength="120" list="team-areas" placeholder="Ej. Mesa de Partes"></label></div>
+          <datalist id="team-areas"></datalist>
+          <label>Fotografía<input id="team-photo" type="file" accept="image/jpeg,image/png,image/webp"><small>Foto JPG, PNG o WebP de menos de 5 MB. Se muestra en la página Nosotros.</small></label>
+          <div id="team-photo-preview" class="image-preview" hidden><div class="photo-list"><div class="photo-preview-card"><img id="team-photo-img" src="" alt="Vista previa de la fotografía del integrante"></div></div><button type="button" id="team-photo-adjust">Ajustar encuadre actual</button> <button type="button" id="team-photo-remove">Quitar foto</button></div>
+          <div class="form-row"><label>Orden<input id="team-order" type="number" value="0" min="0"></label><label>Estado<select id="team-status"><option value="activo">Activo</option><option value="inactivo">Inactivo</option></select></label></div>
+          <button class="button button-red" type="submit">Guardar integrante <span>→</span></button><p class="form-error" id="team-error" role="alert" hidden></p>
+        </form>
+        <aside class="manage-card"><div class="manage-heading"><div><span class="eyebrow">PÁGINA NOSOTROS</span><h2>Equipo <span id="team-count">0</span></h2></div></div><p class="manage-hint">Cada integrante activo aparece en Nosotros, agrupado por su área. Archivar lo oculta del portal.</p><div id="team-list" class="managed-news"></div></aside>
       </div><div id="users-panel" class="admin-layout" role="tabpanel" aria-labelledby="tab-users" hidden>
         <form id="user-form" class="editor-card"><input type="hidden" id="user-edit-id"><div class="editor-heading"><div><span class="eyebrow">ACCESO DEL EQUIPO</span><h2 id="user-form-title">Crear usuario</h2></div><button type="reset" class="reset-editor" id="clear-user-form">Limpiar</button></div>
           <label>Nombre del encargado<input id="user-name" maxlength="80" required placeholder="Nombre y apellido"></label>
@@ -82,4 +94,6 @@
   </div></main>
   <footer class="admin-footer"><div class="wrap"><span id="admin-footer-note">CSJ San Martín · Panel de noticias</span><a href="index.html">Volver al portal ↗</a></div></footer>
   <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
-<script src="admin-servicios.js?v=20261009-unified2"></script></body></html>
+<script src="admin-modal.js?v=20261014-modal1"></script>
+<script src="admin-servicios.js?v=20261014-sesion2"></script>
+<script src="admin-equipo.js?v=20261014-crop39"></script></body></html>

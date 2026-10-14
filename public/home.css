@@ -30,6 +30,7 @@
 .home-reference .quick-icon{width:54px;height:54px;border-radius:50%;background:#f9eff2;color:var(--red);display:grid;place-items:center}
 .home-reference .quick-icon svg{width:27px;height:27px}
 .home-reference .quick-grid b{font-size:12px;line-height:1.35;color:#18243c}
+.home-reference .quick-ext{font-style:normal;font-size:10px;color:var(--red);margin-left:2px}
 .home-reference .section{padding:44px 0}
 .service-intro{display:grid;grid-template-columns:.85fr 1.15fr;gap:54px;align-items:center}
 .home-reference h2{font-size:clamp(28px,2.7vw,37px);line-height:1.2;letter-spacing:-.025em}
@@ -49,7 +50,7 @@
 .home-reference .news-head h2{margin-top:12px}.home-reference .news-card{border-radius:10px;box-shadow:none;border-color:#e8e9ef}
 .home-reference .news-card h3{color:#18243c}.home-reference .news-read{color:var(--red)}
 .home-assistance{display:grid;grid-template-columns:1fr 1.25fr;margin-top:12px}
-.court-panel{background:linear-gradient(90deg,#4c0b19ed,#4c0b1990),url('assets/justicia-biblioteca.png') right center/cover;color:#fff;padding:38px max(30px,calc((100vw - var(--wrap))/2)) 38px; padding-right:36px}
+.court-panel{background:linear-gradient(90deg,#4c0b19ed,#4c0b1990),url('assets/justicia-biblioteca.webp') right center/cover;color:#fff;padding:38px max(30px,calc((100vw - var(--wrap))/2)) 38px; padding-right:36px}
 .court-panel>div{max-width:430px}.court-panel .eyebrow{color:#f5dce1}.court-panel h2{color:#fff;margin:14px 0;font-family:var(--display)}
 .court-panel p{font-size:14px;line-height:1.65;color:#f3e6eb}.court-panel .button{background:#fff;color:var(--red);border:0}
 .help-panel{background:radial-gradient(ellipse at 100% 100%,#f2ceda,transparent 62%),#fcf8fa;padding:38px 40px}

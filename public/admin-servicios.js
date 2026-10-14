@@ -32,7 +32,9 @@ function load(){
     var sel=document.getElementById('svc-category');
     sel.innerHTML=cats.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('');
     render();
-  }).catch(function(e){var box=document.getElementById('services-list');if(box)box.innerHTML='<p class="form-error">'+esc(e.message)+'</p>'});
+  }).catch(function(e){
+    if(e&&e.status===401&&typeof showLoginView==='function'){showLoginView('Tu sesión expiró o se cerró. Inicia sesión de nuevo.');return}
+    var box=document.getElementById('services-list');if(box)box.innerHTML='<p class="form-error">'+esc(e.message)+'</p>'});
 }
 function editSvc(id){
   var s=rows.find(function(x){return String(x.id)===String(id)}); if(!s)return;
@@ -57,7 +59,7 @@ function setState(id,st){
   var fd=new FormData();fd.append('action','estado');fd.append('id',id);fd.append('status',st);
   fetch('api/admin/servicios.php',{method:'POST',credentials:'same-origin',headers:headers(),body:fd}).then(function(r){return r.json()}).then(function(j){
     if(!j.ok)throw new Error(j.error||'Error');load();
-  }).catch(function(e){alert(e.message)});
+  }).catch(function(e){portalAlert('No se pudo actualizar',e.message)});
 }
 function init(){
   var tab=document.getElementById('tab-services'); if(!tab)return;
@@ -66,6 +68,8 @@ function init(){
     tab.classList.add('active');tab.setAttribute('aria-selected','true');
     document.getElementById('news-panel').hidden=true;
     document.getElementById('users-panel').hidden=true;
+    var eqp=document.getElementById('equipo-panel');if(eqp)eqp.hidden=true;
+    var teq=document.getElementById('tab-equipo');if(teq){teq.classList.remove('active');teq.setAttribute('aria-selected','false')}
     document.getElementById('services-panel').hidden=false;
     getCsrf().then(load);
   });

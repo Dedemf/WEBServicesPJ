@@ -3,68 +3,79 @@
 Portal institucional con frontend HTML/CSS/JS y backend PHP 8 + MySQL
 (`public/` raíz web con `api/`; `config/`, `database/` y `.env` privados).
 
+## Estructura
+
+```
+WEBServicesPJ/
+├── public/            # RAÍZ WEB: páginas, assets, api/, uploads/
+│   ├── api/           # Endpoints públicos (noticias, servicios, sedes, faqs, equipo, ajustes, auth, csrf)
+│   ├── api/admin/     # Endpoints de gestión (noticias, servicios, usuarios, equipo)
+│   └── uploads/       # Fotos subidas (noticias/, equipo/) + .htaccess que bloquea scripts
+├── config/            # SIEMPRE fuera del alcance web en producción
+├── database/          # migrate.php + migraciones/*.sql + crear-admin.php (borrar tras instalar)
+├── docs/              # Documentación de trabajo (diseño, auditorías, prompt original)
+├── tools/             # Verificaciones (audit_checks.py, regresiones) + túnel local
+├── .env               # Credenciales locales (NUNCA al repo ni a public_html)
+├── DEPLOY-cpanel.md   # Guía de despliegue
+└── docs/SEGURIDAD.md  # Modelo de seguridad y respuesta a incidentes
+```
+
 ## Desarrollo local con Laragon
 
-1. Inicia Laragon (Apache + MySQL) y crea un enlace a `public/` en
-   `C:\laragon\www\servicios-judiciales` (junction), o abre Laragon como
-   administrador para el dominio `servicios-judiciales.test`.
+1. Inicia Laragon (Apache + MySQL).
 2. Crea y actualiza la BD siempre con el migrador (vale para BD nueva o existente):
    `php database/migrate.php`
    Tablas en español: `usuarios`, `categorias`, `servicios`, `noticias`,
-   `sedes`, `preguntas_frecuentes`, `ajustes_sitio`, `auditoria`, etc.
-   Cada cambio de estructura/datos versionado va en `database/migraciones/`
-   y se aplica solo una vez (tabla `migraciones`).
+   `sedes`, `preguntas_frecuentes`, `ajustes_sitio`, `auditoria`, `equipo`, etc.
+   Cada cambio versionado va en `database/migraciones/` y se aplica una vez.
+3. Copia `.env.example` a `.env` (nunca se sube al repo).
+4. Crea el admin inicial: `php database/crear-admin.php`.
 
 ## Trabajo en equipo con Git
 
-1. `git pull` para traer la versión del compañero.
-2. `php database/migrate.php` para aplicar las migraciones nuevas de BD.
-3. Trabaja, haz commit y `git push`. Tu compañero hace lo mismo al recibir
-   los tuyos: la estructura de BD viaja con el código.
-3. Revisa `.env` (copia de `.env.example`, nunca se sube al repo).
-4. Abre `http://localhost/servicios-judiciales` y entra a **Panel de noticias**.
+1. `git pull` → `php database/migrate.php` → trabajar → commit → `git push`.
+2. La estructura de BD viaja con el código (migraciones).
 
-## Panel de noticias
+## Panel de gestión (`admin.html`)
 
-Ingresa con tu usuario del panel (cuenta inicial `admin`, cambia su clave
-temporal en cuanto entres: el sistema lo exige). Desde **Usuarios** (solo
-administradores) crea cuentas de editor o administrador. Las noticias con
-fotos (JPG/PNG/WebP, máx. 5 MB) se guardan en MySQL (`uploads/noticias/`)
-y aparecen en Inicio y Noticias para todos los visitantes.
+Pestañas (requieren login; **Usuarios** solo admin):
 
-## Despliegue
-
-Ver `DEPLOY-cpanel.md` (paquete preparado; lanzamiento pendiente de aprobación).
+- **Noticias:** crear/editar/archivar, fotos por lotes (JPG/PNG/WebP ≤5 MB c/u),
+  video YouTube, posición en portada. La subida corre en **segundo plano** con
+  toast de progreso; si sales a mitad, el panel pide confirmación.
+- **Servicios:** catálogo (nombre, resumen, URL oficial https, categoría, estado).
+- **Equipo:** integrantes de Nosotros con **foto recortable 3:4** (zoom + arrastre,
+  compresión a ~500 KB), nombre, cargo y área. Se agrupan por área en Nosotros.
+  *Archivar* oculta; *Eliminar* borra registro + foto definitivamente.
+- **Usuarios:** crear/desactivar cuentas de editor o administrador.
 
 ## Páginas
 
-- `index.html`: portada, accesos rápidos, preview de servicios y noticias destacadas.
-- `servicios.html`: catálogo completo con buscador y filtros por categoría.
-- `nosotros.html`: reseña, Presidencia de Corte y espacios del equipo.
-- `noticias.html`: archivo de noticias publicadas.
-- `noticia.html`: ficha de cada noticia creada desde el panel.
-- `contacto.html`: sede central, teléfono y mapa.
-- `admin.html`: acceso y editor de noticias conectado a MySQL.
+- `index.html`: portada + accesos rápidos a plataformas oficiales del PJ.
+- `servicios.html` / `servicio.html`: catálogo y ficha por servicio.
+- `sedes.html`: directorio + mapa OpenStreetMap con coordenadas oficiales.
+- `nosotros.html`: reseña, Presidencia y equipo dinámico por áreas.
+- `noticias.html` / `noticia.html`: archivo y ficha con galería + video.
+- `ayuda.html`, `contacto.html`, `transparencia.html`, `privacidad.html`.
 
-## Probar el panel de noticias (modo sin backend)
+## Verificaciones
 
-Si abres el portal con `py -m http.server` (sin PHP/MySQL), el panel funciona
-en modo local de respaldo: la primera vez el usuario será `admin` y definirás
-su contraseña (mínimo 10 caracteres). Desde **Usuarios**, crea una cuenta para el encargado y asigna el rol de editor o administrador. Después podrá iniciar sesión, redactar noticias, cargar una imagen, publicarlas y editarlas o eliminarlas. Las noticias creadas aparecerán en Inicio y en la sección Noticias mientras visites el portal desde el mismo navegador y dirección.
+- `python tools/audit_checks.py` — páginas, sintaxis PHP/JS, endpoints (debe dar `errors: []`).
+- `php tools/origin-regression.php` — control de orígenes permitidos.
+- `php tools/news-placement-regression.php` — portada de noticias.
 
-La contraseña y los usuarios quedan guardados localmente en el navegador; las noticias y sus galerías se guardan en IndexedDB del mismo navegador. Las fotos se procesan al cargarse: se conserva su orientación, se reducen a un máximo de 1600 × 1200 px y se comprimen a WebP (con JPEG como alternativa). No se impone un límite fijo de 8 MB al archivo de origen, aunque el navegador y el espacio disponible sí condicionan el tamaño que se puede procesar y guardar. Este modo no crea cuentas institucionales ni sube contenido a un servidor. Para uso público se necesita integrar autenticación del lado servidor, roles, almacenamiento de imágenes, base de datos y protección de formularios.
+## Despliegue y seguridad
 
-## Imágenes y datos institucionales
+Ver `DEPLOY-cpanel.md` (qué subir y qué NO) y `docs/SEGURIDAD.md`
+(modelo anti-jaqueo, cabeceras, checklist y qué hacer si hay incidente).
 
-- `Poder Judicial.png` se conserva como archivo original.
-- `assets/presidente-edward-sanchez.jpg` es la fotografía publicada en el directorio de funcionarios de Gob.pe.
-- `assets/noticia-oficial-2026.jpg` corresponde a una noticia de la Corte publicada en Gob.pe.
-- Los cinco perfiles del equipo están listos para recibir nombres, cargos y fotografías cuando se proporcionen.
-- La sede y el teléfono se tomaron de la ficha institucional de la Corte. Confirma vigencia antes de publicar el sitio.
-
-## Enlaces consultados
+## Enlaces oficiales
 
 - [Portal de la Corte](https://www.gob.pe/es/csjsanmartin)
 - [Funcionarios](https://www.gob.pe/institucion/csjsanmartin/funcionarios)
 - [Sedes](https://www.gob.pe/institucion/csjsanmartin/sedes)
 - [Noticias](https://www.gob.pe/institucion/csjsanmartin/noticias)
+- Mesa de Partes: `https://sgd.pj.gob.pe/mpea/inicio` ·
+  Casilla: `https://casillas.pj.gob.pe/sinoe/login.xhtml` ·
+  CEJ: `https://cej.pj.gob.pe/cej/forms/busquedaform.html` ·
+  Remates: `https://remaju.pj.gob.pe`

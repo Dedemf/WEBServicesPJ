@@ -20,8 +20,8 @@
   Header always set Cross-Origin-Resource-Policy "same-origin"
   # HSTS: solo tiene efecto con HTTPS. Actívalo en producción (AutoSSL primero).
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
-  # CSP: permite Google Fonts + YouTube embed + OpenStreetMap, bloquea resto (inline JS queda bloqueado).
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  # CSP: permite Google Fonts + YouTube embed + mapas (OSM y Google Embed), bloquea resto (inline JS queda bloqueado).
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.openstreetmap.org https://maps.google.com https://www.google.com/maps; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 </IfModule>
 
 # Subida de muchas fotografías (solo si PHP corre como módulo de Apache).

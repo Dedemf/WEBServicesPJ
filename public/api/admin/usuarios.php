@@ -33,8 +33,8 @@ if ($action === 'crear') {
     if (mb_strlen($pass) < 10) json_error('La clave debe tener al menos 10 caracteres.', 400);
     try {
         $st = $db->prepare(
-            "INSERT INTO usuarios (username, display_name, password_hash, role, status, created_by)
-             VALUES (?, ?, ?, ?, 'activo', ?)"
+            "INSERT INTO usuarios (username, display_name, password_hash, role, status, must_change_password, created_by)
+             VALUES (?, ?, ?, ?, 'activo', 1, ?)"
         );
         $st->execute([$username, $name, password_hash($pass, PASSWORD_DEFAULT), $role, $me['id']]);
     } catch (PDOException $e) {
@@ -65,7 +65,7 @@ if ($action === 'actualizar') {
 if ($action === 'clave') {
     $pass = input('password');
     if (mb_strlen($pass) < 10) json_error('La clave debe tener al menos 10 caracteres.', 400);
-    $db->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ?")
+    $db->prepare("UPDATE usuarios SET password_hash = ?, must_change_password = 1 WHERE id = ?")
         ->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
     audit((int) $me['id'], 'cambio-clave', 'usuarios', $id);
     json_out(['ok' => true]);
