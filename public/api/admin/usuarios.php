@@ -56,8 +56,23 @@ if ($action === 'actualizar') {
     if ($id === (int) $me['id'] && ($status === 'inactivo' || $role !== 'admin')) {
         json_error('No puedes quitarte tu propio acceso de administrador.', 400);
     }
-    $db->prepare("UPDATE usuarios SET display_name = ?, role = ?, status = ? WHERE id = ?")
-        ->execute([$name ?: 'Encargado', $role, $status, $id]);
+    // El nombre de usuario (acceso) es opcional: solo se cambia si se envía uno distinto.
+    $username = mb_substr(trim(input('username')), 0, 40);
+    if ($username !== '' && !preg_match('/^[a-z0-9._-]{3,40}$/i', $username)) {
+        json_error('Usuario inválido (3-40, letras/números/._-).', 400);
+    }
+    try {
+        if ($username !== '') {
+            $db->prepare("UPDATE usuarios SET display_name = ?, username = ?, role = ?, status = ? WHERE id = ?")
+                ->execute([$name ?: 'Encargado', $username, $role, $status, $id]);
+        } else {
+            $db->prepare("UPDATE usuarios SET display_name = ?, role = ?, status = ? WHERE id = ?")
+                ->execute([$name ?: 'Encargado', $role, $status, $id]);
+        }
+    } catch (PDOException $e) {
+        if (($e->errorInfo[1] ?? 0) === 1062) json_error('Ese usuario ya existe.', 409);
+        throw $e;
+    }
     audit((int) $me['id'], 'actualizar', 'usuarios', $id, ['role' => $role, 'status' => $status]);
     json_out(['ok' => true]);
 }

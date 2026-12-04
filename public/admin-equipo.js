@@ -25,7 +25,10 @@ function render(){
   var box=document.getElementById('team-list'); if(!box)return;
   document.getElementById('team-count').textContent=rows.length;
   if(!rows.length){box.innerHTML='<p class="manage-hint">Aún no hay integrantes. Agrega el primero desde el formulario.</p>';return}
-  box.innerHTML=rows.map(function(m){
+  var view=rows;
+  if(window.AdminFiltro)view=AdminFiltro.apply('team','team-list',rows,{textFn:function(m){return [m.name,m.role,m.area].join(' ')},statusFn:function(m){return m.status},catFn:function(m){return m.area||''},onChange:render});
+  if(!view.length){box.innerHTML='<p class="manage-hint">Ningún integrante coincide con la búsqueda.</p>';return}
+  box.innerHTML=view.map(function(m){
     var thumb=m.photo?'<img src="'+esc(m.photo)+'" alt="">':'<span class="managed-thumb">'+esc((m.name||'CSJ').slice(0,1).toUpperCase())+'</span>';
     return '<article class="managed-item"><div>'+thumb+'</div>'
     +'<div><h3>'+esc(m.name)+'</h3><small>'+esc(m.role)+' · '+esc(m.area)+' · '+(m.status==='activo'?'Activo':'Inactivo')+'</small>'

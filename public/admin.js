@@ -14,11 +14,20 @@ let API_MODE=false;
 let CSRF='';
 // El modo local (validación en el navegador) solo se permite en desarrollo (Fase 2, S4).
 let LOCAL_MODE=false;
+let comprobandoSesion=false;
+// Si el servidor ya cerró la sesión (inactividad), vuelve al login en vez de dejar el panel vacío.
+async function comprobarSesion(){
+  if(comprobandoSesion)return;comprobandoSesion=true;
+  try{await new Promise(z=>setTimeout(z,900));const r=await fetch('api/auth.php?action=status',{credentials:'same-origin'});const d=await r.json().catch(()=>null);
+    if(d&&d.ok&&!d.user&&currentUser)showLoginView('Tu sesión expiró por inactividad. Inicia sesión de nuevo.');
+  }catch(e){}finally{comprobandoSesion=false}
+}
 async function api(path,options={}){
   const init={credentials:'same-origin',headers:{},...options};
   if(CSRF&&(init.method||'GET').toUpperCase()!=='GET')init.headers['X-CSRF-Token']=CSRF;
   const res=await fetch(path,init);
   const data=await res.json().catch(()=>null);
+  if(res.status===401&&currentUser&&!/auth\.php|csrf\.php/.test(path))comprobarSesion();
   if(!res.ok||!data||data.ok===false){const err=Error((data&&data.error)||`Error ${res.status}`);err.status=res.status;err.data=data;throw err}
   return data;
 }
@@ -331,15 +340,6 @@ async function uploadNewsBackground(snap,featured,toastId,backup,replaceId=''){
     const restaurado=nadaGuardado&&backup?restoreNewsDraft(backup):false;
     terminarSubida();
     const msgBase=e.message||'Error de conexión. Revisa tu internet e inténtalo de nuevo.';
-function showLoginView(mensaje){
-  // Vuelve al login sin recargar (conserva el borrador restaurado en el editor).
-  currentUser=null;
-  document.querySelector('#dashboard').hidden=true;
-  document.querySelector('#auth-view').hidden=false;
-  setLoginMode();
-  if(mensaje){const e=document.querySelector('#auth-error');if(e){e.textContent=mensaje;e.hidden=false}}
-  detectBackend().then(u=>{if(u)showDashboard({id:u.id,name:u.name,username:u.username,role:u.role})});
-}
     const msgFinal=sesionPerdida
       ?'Tu sesión expiró o se cerró. Inicia sesión de nuevo y vuelve a publicarla.'+(restaurado?' Tu borrador se restauró en el editor.':'')
       :(esValidacion||nadaGuardado)?msgBase+(restaurado?' Tu borrador se restauró en el editor para corregirlo.':'')
@@ -418,22 +418,32 @@ function photoFileFromDataUrl(dataUrl,originalName){
 }
 async function hashPassword(password,salt){const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const saltBytes=new Uint8Array(salt.match(/.{2}/g).map(byte=>parseInt(byte,16)));const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:saltBytes,iterations:150000,hash:'SHA-256'},material,256);return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('')}
 async function legacyHash(password,salt){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${salt}:${password}`));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
+function showLoginView(mensaje){
+  // Vuelve al login sin recargar (conserva el borrador restaurado en el editor).
+  currentUser=null;
+  document.querySelector('#dashboard').hidden=true;
+  document.querySelector('#auth-view').hidden=false;
+  setLoginMode();
+  if(mensaje){const e=document.querySelector('#auth-error');if(e){e.textContent=mensaje;e.hidden=false}}
+  detectBackend().then(u=>{if(u)showDashboard({id:u.id,name:u.name,username:u.username,role:u.role})});
+}
 function showError(message){const error=document.querySelector('#auth-error');error.textContent=message;error.hidden=false}
-function showDashboard(user){currentUser=user;document.querySelector('#auth-view').hidden=true;document.querySelector('#dashboard').hidden=false;document.querySelector('#signed-user').textContent=`${user.name} · ${user.role==='admin'?'Administrador':'Editor'}`;document.querySelector('#tab-users').hidden=user.role!=='admin';document.querySelector('#tab-news').click();renderManaged();if(user.role==='admin')renderUsers()}
+function showDashboard(user){currentUser=user;document.querySelector('#auth-view').hidden=true;document.querySelector('#dashboard').hidden=false;document.querySelector('#signed-user').textContent=(()=>{const rol=user.role==='admin'?'Administrador':'Editor';return String(user.name||'').trim().toLowerCase()===rol.toLowerCase()?rol:`${user.name} · ${rol}`})();document.querySelector('#tab-users').hidden=user.role!=='admin';document.querySelector('#tab-news').click();renderManaged();if(user.role==='admin')renderUsers()}
 let apiNewsCache=[];let newsPage=1;const NEWS_PER_PAGE=6;
 const MAX_FOTOS=100;      // tope por noticia (el servidor lo confirma en cada respuesta)
 const LOTE_FOTOS=10;      // fotos por petición, para no depender de los límites del servidor
 async function renderManaged(){
-let entries;
+let entries;let totalNews;
 if(API_MODE){
   try{
-    const r=await api('api/admin/noticias.php?action=listar');
+    let r;
+    try{r=await api('api/admin/noticias.php?action=listar')}catch(e0){if(e0&&e0.status===401){await new Promise(z=>setTimeout(z,700));r=await api('api/admin/noticias.php?action=listar')}else throw e0}
     apiNewsCache=r.data.map(n=>({id:n.id,title:n.title,summary:n.summary,body:n.body,date:(n.published_at||'').slice(0,10),category:n.category,featured:Number(n.featured)>0,position:Number(n.featured)||0,photos:parsePhotos(n.photos),primaryPhotoIndex:n.primary_photo_index||0,image:n.image,official:Number(n.official)===1||n.official===true,status:n.status,video_url:n.video_url||''}));
   }catch(e){if(e&&e.status===401){showLoginView('Tu sesión expiró o se cerró. Inicia sesión de nuevo.');return}apiNewsCache=[]}
-  entries=apiNewsCache.slice();
+  entries=apiNewsCache.slice();totalNews=entries.length;if(window.AdminFiltro&&API_MODE){entries=AdminFiltro.apply('news','managed-news',entries,{textFn:n=>[n.title,n.summary,n.category,n.date].join(' '),statusFn:n=>n.status||'activo',catFn:n=>n.category,onChange:()=>{newsPage=1;renderManaged()}})}
 }else entries=await allNews();
 if(!API_MODE&&!LOCAL_MODE){const box6=document.querySelector('#managed-news');if(box6)box6.innerHTML='<p class="manage-hint">Sin conexión con el servidor.</p>';return}
-document.querySelector('#published-count').textContent=entries.length;const box=document.querySelector('#managed-news');const newsPages=Math.max(1,Math.ceil(entries.length/NEWS_PER_PAGE));if(newsPage>newsPages)newsPage=newsPages;const shownNews=entries.slice((newsPage-1)*NEWS_PER_PAGE,newsPage*NEWS_PER_PAGE);box.innerHTML=entries.length?shownNews.map(n=>`<article class="managed-item"><div>${n.image?`<img src="${escapeHtml(n.image)}" alt="">`:'<span class="managed-thumb">CSJ</span>'}</div><div><h3>${escapeHtml(n.title)}</h3><small>${escapeHtml(n.date)} · ${escapeHtml(n.category)}${n.official?' · <b class="off-badge">Oficial</b>':''}${Number(n.position??n.featured)===2?' · Principal':Number(n.position??n.featured)===1?' · Secundaria':''}${n.status&&n.status!=='activo'?' · '+escapeHtml(n.status):''}</small><div class="managed-actions"><button type="button" data-edit="${escapeHtml(n.id)}">Editar</button><button type="button" data-delete="${escapeHtml(n.id)}">Eliminar</button></div></div></article>`).join('')+(newsPages>1?`<div class="pager"><button type="button" data-pg="prev" ${newsPage<=1?'disabled':''}>← Anterior</button><span>Página ${newsPage} de ${newsPages}</span><button type="button" data-pg="next" ${newsPage>=newsPages?'disabled':''}>Siguiente →</button></div>`:''):'<p class="manage-hint">Aún no hay noticias publicadas.</p>';box.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{newsPage+=b.dataset.pg==='next'?1:-1;renderManaged()}));box.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>editNews(button.dataset.edit)));box.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',async()=>{if(!await portalConfirm({title:'Archivar noticia',message:'¿Archivar esta noticia? Dejará de verse en el portal.',okText:'Archivar'}))return;try{if(API_MODE){const fd=new FormData();fd.append('action','archivar');fd.append('id',button.dataset.delete);await api('api/admin/noticias.php',{method:'POST',body:fd})}else await deleteNews(button.dataset.delete);renderManaged()}catch(e){portalAlert('No se pudo archivar',e.message)}}))}
+document.querySelector('#published-count').textContent=(typeof totalNews==='number'?totalNews:entries.length);const box=document.querySelector('#managed-news');const newsPages=Math.max(1,Math.ceil(entries.length/NEWS_PER_PAGE));if(newsPage>newsPages)newsPage=newsPages;const shownNews=entries.slice((newsPage-1)*NEWS_PER_PAGE,newsPage*NEWS_PER_PAGE);box.innerHTML=entries.length?shownNews.map(n=>`<article class="managed-item"><div>${n.image?`<img src="${escapeHtml(n.image)}" alt="">`:'<span class="managed-thumb">CSJ</span>'}</div><div><h3>${escapeHtml(n.title)}</h3><small>${escapeHtml(n.date)} · ${escapeHtml(n.category)}${n.official?' · <b class="off-badge">Oficial</b>':''}${Number(n.position??n.featured)===2?' · Principal':Number(n.position??n.featured)===1?' · Secundaria':''}${n.status&&n.status!=='activo'?' · '+escapeHtml(n.status):''}</small><div class="managed-actions"><button type="button" data-edit="${escapeHtml(n.id)}">Editar</button><button type="button" data-delete="${escapeHtml(n.id)}">Eliminar</button></div></div></article>`).join('')+(newsPages>1?`<div class="pager"><button type="button" data-pg="prev" ${newsPage<=1?'disabled':''}>← Anterior</button><span>Página ${newsPage} de ${newsPages}</span><button type="button" data-pg="next" ${newsPage>=newsPages?'disabled':''}>Siguiente →</button></div>`:''):(typeof totalNews==='number'&&totalNews>0?'<p class="manage-hint">Ninguna noticia coincide con la búsqueda.</p>':'<p class="manage-hint">Aún no hay noticias publicadas.</p>');box.querySelectorAll('[data-pg]').forEach(b=>b.addEventListener('click',()=>{newsPage+=b.dataset.pg==='next'?1:-1;renderManaged()}));box.querySelectorAll('[data-edit]').forEach(button=>button.addEventListener('click',()=>editNews(button.dataset.edit)));box.querySelectorAll('[data-delete]').forEach(button=>button.addEventListener('click',async()=>{if(!await portalConfirm({title:'Archivar noticia',message:'¿Archivar esta noticia? Dejará de verse en el portal.',okText:'Archivar'}))return;try{if(API_MODE){const fd=new FormData();fd.append('action','archivar');fd.append('id',button.dataset.delete);await api('api/admin/noticias.php',{method:'POST',body:fd})}else await deleteNews(button.dataset.delete);renderManaged()}catch(e){portalAlert('No se pudo archivar',e.message)}}))}
 async function renderUsers(){if(!currentUser||currentUser.role!=='admin')return;
 let list;
 if(API_MODE){

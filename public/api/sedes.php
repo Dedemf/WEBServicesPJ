@@ -7,7 +7,7 @@ rate_limit('sedes', (int) (env('RATE_PUBLICO', '60') ?: 60));
 
 $q = qparam('q', 80);
 
-$sql = "SELECT id, name, address, province_district, hours, mesa_hours, phone, email, map_url, sort_order
+$sql = "SELECT id, name, address, province_district, hours, mesa_hours, phone, phone_extension, phone_office, email, map_url, image_url, image_caption, sort_order
         FROM sedes WHERE status = 'activo'";
 $params = [];
 if ($q !== '') {
@@ -35,7 +35,11 @@ foreach ($sedes as &$s) {
     $s['department'] = $n > 0 ? $partes[$n - 1] : '';
     $s['is_central'] = mb_stripos($s['name'], 'Sede Central') === 0;
     $extra = $official['sedes'][$s['name']] ?? [];
-    $s = array_merge($s, $extra);
+    // Los datos editados en el panel (base de datos) tienen prioridad sobre el JSON de respaldo.
+    foreach (['phone_extension', 'phone_office', 'image_url', 'image_caption'] as $c) {
+        if (($s[$c] ?? '') === '' || $s[$c] === null) unset($s[$c]);
+    }
+    $s = array_merge($extra, $s);
     $s['phone_kind'] = preg_replace('/\D/', '', (string)$s['phone']) === '042582080' ? 'central' : 'direct';
     $s['verified_at'] = $official['verified_at'] ?? '';
     if ($s['province'] !== '' && !in_array($s['province'], $provincias, true)) $provincias[] = $s['province'];

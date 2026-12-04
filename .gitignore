@@ -7,6 +7,8 @@ public/uploads/noticias/*
 !public/uploads/noticias/.htaccess
 public/uploads/equipo/*
 !public/uploads/equipo/.gitkeep
+public/uploads/sedes/*
+!public/uploads/sedes/.gitkeep
 
 # Sistema y editores
 Thumbs.db

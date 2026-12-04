@@ -1,0 +1,161 @@
+.court-leadership,
+.court-team {
+  background: #fbf7f6;
+}
+
+.court-president {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: clamp(150px, 20vw, 232px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 66px);
+  max-width: 1040px;
+  padding: clamp(22px, 4vw, 44px);
+  border: 1px solid #76293d;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at top, #70233b, transparent 72%), #451420;
+  box-shadow: 0 18px 40px #45142024;
+  color: #fff;
+}
+
+.court-president::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: min(50%, 450px);
+  border-radius: inherit;
+  background: url('assets/presidencia-justicia.svg') right 14px bottom 12px / contain no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
+  opacity: .27;
+  pointer-events: none;
+}
+
+.court-president-portrait {
+  overflow: hidden;
+  border: 1px solid #f3d7ad;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #fff4e7, #e6cbbb);
+}
+
+.court-president-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.court-profile-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  margin-inline: auto;
+}
+
+.court-profile-portrait img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.court-president-period {
+  margin: 0 0 8px;
+  color: #f3d7ad;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.court-president h2 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--display);
+  font-size: clamp(27px, 4vw, 44px);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+
+.court-president-role { margin: 12px 0 0; color: #fff5f2; font-weight: 700; }
+.court-president-source { margin: 8px 0 22px; color: #f3dce1; font-size: 14px; }
+
+.court-president-link {
+  min-height: 44px;
+  border: 1px solid #f3d7ad;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+}
+.court-president-link:hover { background: #f3d7ad; color: #451420; }
+.court-president-link:focus-visible { outline-color: #f3d7ad; }
+
+@media (max-width: 640px) {
+  .court-president { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .court-president::before { width: min(82%, 290px); opacity: .14; }
+  .court-president-portrait { width: min(100%, 172px); justify-self: center; }
+}
+
+.court-team { padding-top: 0; }
+.court-team .section-head { justify-content: center; text-align: center; }
+.court-team-groups { display: grid; gap: clamp(24px, 4vw, 42px); }
+.court-profile-group h3 {
+  margin: 0 0 16px;
+  color: #501624;
+  font-family: var(--display);
+  font-size: clamp(18px, 2.1vw, 22px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.court-profile-grid {
+  --profile-gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--profile-gap);
+}
+
+.court-profile-card {
+  flex: 0 1 calc((100% - 3 * var(--profile-gap)) / 4);
+  min-width: 0;
+  padding: clamp(18px, 2.5vw, 28px) 16px;
+  border: 1px solid #e8d7dc;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fff 35%, #fcf5f7);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.court-profile-portrait {
+  width: 88px;
+  height: 88px;
+  border: 2px solid #e8c5d0;
+  background: #f7e7ec;
+  color: #76293d;
+  font-weight: 800;
+  font-size: 23px;
+}
+
+.court-profile-portrait img { object-position: center 35%; }
+.court-profile-card h4 {
+  margin: 15px 0 4px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.court-profile-role { margin: 0; color: #78273d; font-size: 14px; line-height: 1.5; }
+
+@media (max-width: 1100px) {
+  .court-profile-card { flex-basis: calc((100% - 2 * var(--profile-gap)) / 3); }
+}
+@media (max-width: 760px) {
+  .court-profile-card { flex-basis: calc((100% - var(--profile-gap)) / 2); }
+}
+@media (max-width: 480px) {
+  .court-profile-card { flex-basis: min(100%, 340px); }
+}

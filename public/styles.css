@@ -897,3 +897,7 @@ body.high-contrast .service-card,body.high-contrast .news-card,body.high-contras
 .photo-lead-copy b{font-family:var(--display);font-size:20px;font-weight:600}
 .photo-lead-copy span{font-size:12.5px;color:#e6d3cf}
 @media(max-width:900px){.photo-section-grid{grid-template-columns:1fr}.photo-lead{min-height:250px}}
+
+/* Recortador de portada de sedes (16:9) */
+.crop-card.crop-card-wide{max-width:620px}
+.crop-view.crop-wide{width:min(540px,100%);aspect-ratio:16/9}

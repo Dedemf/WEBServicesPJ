@@ -11,9 +11,12 @@ function render(){
   var box=document.getElementById('services-list'); if(!box)return;
   document.getElementById('service-count').textContent=rows.length;
   if(!rows.length){box.innerHTML='<p class="manage-hint">Sin servicios.</p>';return}
-  var pages=Math.max(1,Math.ceil(rows.length/SVC_PER_PAGE));
+  var all=rows,view=all;
+  if(window.AdminFiltro)view=AdminFiltro.apply('svc','services-list',all,{textFn:function(s){return [s.name,s.summary,s.category_name,s.status].join(' ')},statusFn:function(s){return s.status},catFn:function(s){return s.category_name||''},onChange:function(){svcPage=1;render()}});
+  if(!view.length){box.innerHTML='<p class="manage-hint">Ningún servicio coincide con la búsqueda.</p>';return}
+  var pages=Math.max(1,Math.ceil(view.length/SVC_PER_PAGE));
   if(svcPage>pages)svcPage=pages;
-  var shown=rows.slice((svcPage-1)*SVC_PER_PAGE,svcPage*SVC_PER_PAGE);
+  var shown=view.slice((svcPage-1)*SVC_PER_PAGE,svcPage*SVC_PER_PAGE);
   box.innerHTML=shown.map(function(s){
     return '<article class="managed-item svc-item"><div><span class="managed-thumb">'+esc((s.icon||'CSJ').slice(0,3).toUpperCase())+'</span></div>'
     +'<div><h3>'+esc(s.name)+'</h3><small>'+esc(s.category_name||'')+' · '+esc(s.status)+' · orden '+esc(s.sort_order)+'</small>'

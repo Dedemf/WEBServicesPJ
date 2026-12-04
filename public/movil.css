@@ -1,0 +1,50 @@
+/* Mejoras de composición y uso en móvil (se carga al final en las páginas públicas). */
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { overflow-x: hidden; }
+
+  /* Franja superior: más legible y con área táctil */
+  .topline a, .topbar a { min-height: 32px; display: inline-flex; align-items: center; font-size: 11.5px; }
+
+  /* Menú: panel a todo el ancho, enlaces cómodos, candado con etiqueta, página fija detrás */
+  body:has(.nav.open) { overflow: hidden; }
+  .nav.open { padding: 8px 16px 20px; border-radius: 0 0 16px 16px; }
+  .nav.open a { min-height: 50px; display: flex; align-items: center; font-size: 16px; }
+  .nav.open .nav-cta { width: 100%; height: auto; min-height: 50px; justify-content: flex-start; gap: 12px; padding: 10px 14px; margin-top: 8px; }
+  .nav.open .nav-cta::after { content: "Panel de noticias"; display: inline; position: static; width: auto; height: auto; background: none; font-weight: 700; font-size: 15px; }
+
+  /* Botón "subir": más pequeño y sin tapar contenido al final */
+  .to-top { width: 44px; height: 44px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .footer { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .footer .footer-facebook { width: 100%; justify-content: center; margin: 14px 0 0; min-height: 46px; }
+  .footer-bottom { gap: 8px; }
+
+  /* Enlaces del pie y de tarjetas con área táctil suficiente */
+  .footer-column a { display: flex; align-items: center; gap: 10px; padding-block: 8px; font-size: 14px; }
+  .footer-column a svg { flex: none; }
+  .footer-bottom a { display: inline-block; padding-block: 8px; }
+  .card-link, .text-link, .news-card .link, a.read-more { min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* Textos pequeños: mínimo cómodo */
+  small, .sede-meta, .sede-hours, .sede-extension, .sede-tel + small, .quick-grid small { font-size: 12.5px; line-height: 1.5; }
+  .eyebrow { font-size: 11.5px; }
+
+  /* Sedes: chips en una sola fila desplazable, sin hueco de foto vacía, tarjetas más compactas */
+  .chip-row { flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin-inline: -16px; padding: 4px 16px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-row .chip { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; min-height: 42px; }
+  .sede-photo-unavailable { display: none !important; }
+  .sede-card { border-radius: 14px; }
+  .sede-card .sede-foot { gap: 10px; }
+  .sede-card .sede-foot a, .sede-card .sede-foot .button { min-height: 44px; }
+
+  /* Formularios y filtros: objetivos táctiles de 44 px y sin zoom automático en iOS */
+  input, select, textarea { font-size: 16px; }
+  .hero-search input, .news-controls input, .service-toolbar input { min-height: 48px; }
+  button, .button { min-height: 44px; }
+}
+
+@media (max-width: 380px) {
+  .wrap { width: calc(100% - 32px); }
+  h1 { overflow-wrap: anywhere; }
+}
