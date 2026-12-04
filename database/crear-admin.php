@@ -39,19 +39,11 @@ function askSecret(string $prompt): string {
     return $line === false ? '' : trim($line);
 }
 
-$host = getenv('DB_HOST') ?: '127.0.0.1';
-$db   = getenv('DB_NAME') ?: 'portal_csjsm';
-$user = getenv('DB_USER') ?: 'root';
-$pass = getenv('DB_PASS') ?: '';
-
+require_once __DIR__ . '/../config/config.php';
 try {
-    $pdo = new PDO(
-        "mysql:host={$host};dbname={$db};charset=utf8mb4",
-        $user, $pass,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
-    );
-} catch (PDOException $e) {
-    exit("No se pudo conectar a MySQL ({$host}/{$db}). Revisa que Laragon esté iniciado.\n");
+    $pdo = pdo();
+} catch (Throwable) {
+    exit("No se pudo conectar a MySQL. Revisa la configuración y que el servicio esté iniciado.\n");
 }
 
 $admins = (int) $pdo->query(

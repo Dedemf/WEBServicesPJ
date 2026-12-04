@@ -59,17 +59,9 @@ async function detectBackend(){
     return r.user||null;
   }catch{
     API_MODE=false;
-    // Sin servidor no hay autenticación posible: nunca se valida en el navegador.
-    let env='production';
-    try{env=(await api('api/csrf.php')).env||'production'}catch{}
-    LOCAL_MODE=env==='development';
-    if(LOCAL_MODE){
-      setBackendStatus('local');
-    }else{
-      setBackendStatus('offline');
-      const form=document.querySelector('#auth-form');
-      if(form)form.querySelectorAll('button,input').forEach(el=>{el.disabled=true});
-    }
+    setBackendStatus('offline');
+    const form=document.querySelector('#auth-form');
+    if(form)form.querySelectorAll('button,input').forEach(el=>{el.disabled=true});
     return null;
   }
 }
@@ -505,8 +497,22 @@ if(API_MODE){
 }
 if(localBloqueado('Sin conexión con el servidor. No se puede iniciar sesión en este momento.'))return;
 const username=document.querySelector('#username').value.trim().toLocaleLowerCase('es');const user=getUsers().find(item=>item.username.toLocaleLowerCase('es')===username);if(!user||!user.active)return showError('Usuario o contraseña incorrectos, o cuenta desactivada.');const hash=user.algorithm==='legacy-sha256'?await legacyHash(password,user.salt):await hashPassword(password,user.salt);if(hash!==user.hash)return showError('Usuario o contraseña incorrectos.');sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:user.id}));showDashboard(user)}catch(e){showError(e.message||'No se pudo validar el acceso. Prueba en un navegador actualizado.')}}finally{submit.disabled=false}});
-(async()=>{const remote=await detectBackend();if(remote){showDashboard({id:remote.id,name:remote.name,username:remote.username,role:remote.role});return}if(LOCAL_MODE){try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');const user=session&&getUsers().find(item=>item.id===session.id&&item.active);if(user)showDashboard(user)}catch{}}})();
-async function hacerLogout(){if(API_MODE){try{const fd=new FormData();fd.append('action','logout');await api('api/auth.php',{method:'POST',body:fd})}catch{}}sessionStorage.removeItem(SESSION_KEY);location.reload()}
+(async()=>{const remote=await detectBackend();if(remote){showDashboard({id:remote.id,name:remote.name,username:remote.username,role:remote.role});if(remote.mustChange)mostrarAvisoCambioClave();return}if(LOCAL_MODE){try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');const user=session&&getUsers().find(item=>item.id===session.id&&item.active);if(user)showDashboard(user)}catch{}}})();
+async function hacerLogout(){
+  if(API_MODE){
+    try{
+      const fd=new FormData();fd.append('action','logout');
+      await api('api/auth.php',{method:'POST',body:fd});
+    }catch{
+      const msg='No se pudo cerrar la sesión en el servidor. Vuelve a intentarlo.';
+      if(window.portalAlert)portalAlert('Cierre de sesión',msg);
+      else window.alert(msg);
+      return;
+    }
+  }
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
 document.querySelector('#logout-button').addEventListener('click',async()=>{
   // Con subida en curso, pedir confirmación en el centro en vez del aviso del navegador.
   if(uploadsActivas>0){mostrarAlertaCarga(hacerLogout);return}
@@ -552,7 +558,10 @@ document.querySelector('#acc-save').addEventListener('click',async()=>{
   try{
     if(API_MODE){
       const fd=new FormData();fd.append('action','password');fd.append('current',current);fd.append('new',next);
-      await api('api/auth.php',{method:'POST',body:fd});
+      const result=await api('api/auth.php',{method:'POST',body:fd});
+      CSRF=result.csrf||CSRF;
+      renderManaged();
+      if(currentUser?.role==='admin')renderUsers();
     }else{
       if(localBloqueado())return;
       if(!currentUser)throw Error('Sin sesión.');

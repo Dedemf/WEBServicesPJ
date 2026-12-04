@@ -10,8 +10,6 @@ $me = require_role('admin');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = qparam('action', 40) ?: input('action');
 rate_limit('admin-usuarios', (int) (env('RATE_ADMIN', '30') ?: 30));
-require_same_origin();
-rate_limit_purga_probabilistica();
 
 if ($method === 'GET' && $action === 'listar') {
     $st = pdo()->query(
@@ -24,19 +22,18 @@ check_csrf();
 $db = pdo();
 
 if ($action === 'crear') {
-    $username = mb_substr(input('username'), 0, 40);
+    $username = mb_strtolower(input('username'));
     $name = mb_substr(input('name'), 0, 80);
     $pass = input('password');
     $role = input('role') === 'admin' ? 'admin' : 'editor';
     if (!preg_match('/^[a-z0-9._-]{3,40}$/i', $username)) json_error('Usuario inválido (3-40, letras/números/._-).', 400);
     if (mb_strlen($name) < 3) json_error('Indica el nombre del encargado.', 400);
-    if (mb_strlen($pass) < 10) json_error('La clave debe tener al menos 10 caracteres.', 400);
     try {
         $st = $db->prepare(
             "INSERT INTO usuarios (username, display_name, password_hash, role, status, must_change_password, created_by)
              VALUES (?, ?, ?, ?, 'activo', 1, ?)"
         );
-        $st->execute([$username, $name, password_hash($pass, PASSWORD_DEFAULT), $role, $me['id']]);
+        $st->execute([$username, $name, checked_password_hash($pass), $role, $me['id']]);
     } catch (PDOException $e) {
         if (($e->errorInfo[1] ?? 0) === 1062) json_error('Ese usuario ya existe.', 409);
         throw $e;
@@ -57,7 +54,7 @@ if ($action === 'actualizar') {
         json_error('No puedes quitarte tu propio acceso de administrador.', 400);
     }
     // El nombre de usuario (acceso) es opcional: solo se cambia si se envía uno distinto.
-    $username = mb_substr(trim(input('username')), 0, 40);
+    $username = mb_strtolower(input('username'));
     if ($username !== '' && !preg_match('/^[a-z0-9._-]{3,40}$/i', $username)) {
         json_error('Usuario inválido (3-40, letras/números/._-).', 400);
     }
@@ -79,9 +76,8 @@ if ($action === 'actualizar') {
 
 if ($action === 'clave') {
     $pass = input('password');
-    if (mb_strlen($pass) < 10) json_error('La clave debe tener al menos 10 caracteres.', 400);
     $db->prepare("UPDATE usuarios SET password_hash = ?, must_change_password = 1 WHERE id = ?")
-        ->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
+        ->execute([checked_password_hash($pass), $id]);
     audit((int) $me['id'], 'cambio-clave', 'usuarios', $id);
     json_out(['ok' => true]);
 }

@@ -6,14 +6,13 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/../../../config/security.php';
+require_once __DIR__ . '/../../../config/uploads.php';
 
 $me = require_role('admin', 'editor');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = qparam('action', 40) ?: input('action');
 $db = pdo();
 rate_limit('admin-equipo', (int) (env('RATE_ADMIN', '30') ?: 30));
-require_same_origin();
-rate_limit_purga_probabilistica();
 $upDir = realpath(__DIR__ . '/../../uploads') . DIRECTORY_SEPARATOR . 'equipo';
 if (!is_dir($upDir)) mkdir($upDir, 0755, true);
 define('EQUIPO_UPDIR', $upDir);
@@ -30,35 +29,18 @@ check_csrf();
 /** Guarda la foto del integrante; devuelve la ruta o null si no se envió. */
 function equipo_guardar_foto(array $file): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
-    if (($file['error'] ?? 4) !== UPLOAD_ERR_OK) json_error('No se pudo recibir la fotografía.', 400);
-    if (($file['size'] ?? 0) > 5 * 1024 * 1024 || ($file['size'] ?? 0) <= 0) {
-        json_error('La fotografía debe ocupar menos de 5 MB.', 400);
+    $mime = uploaded_image_type($file);
+    if ($mime === null) {
+        security_event('imagen_rechazada');
+        json_error('Sube una imagen JPG, PNG o WebP válida, de hasta 5 MB y 16 megapíxeles.', 400);
     }
-    if (!is_uploaded_file($file['tmp_name'])) json_error('No se pudo recibir la fotografía.', 400);
-    $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-    if (!isset($map[$mime])) json_error('La foto debe ser JPG, PNG o WebP.', 400);
-    if (!@getimagesize($file['tmp_name'])) json_error('El archivo no es una imagen válida.', 400);
-    $name = bin2hex(random_bytes(12)) . '.' . $map[$mime];
+    $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $name = bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
     $dest = EQUIPO_UPDIR . DIRECTORY_SEPARATOR . $name;
-    $ok = false;
-    if (function_exists('imagecreatefromstring')) {
-        $data = @file_get_contents($file['tmp_name']);
-        $img = $data !== false ? @imagecreatefromstring($data) : false;
-        unset($data);
-        if ($img === false) json_error('El archivo no es una imagen válida.', 400);
-        if (imagesx($img) * imagesy($img) > 40 * 1024 * 1024) { imagedestroy($img); json_error('La imagen es demasiado grande.', 400); }
-        $img = foto_enderezar_exif($img, $file['tmp_name']);
-        if ($mime === 'image/jpeg') $ok = @imagejpeg($img, $dest, 88);
-        elseif ($mime === 'image/png') { @imagesavealpha($img, true); $ok = @imagepng($img, $dest, 6); }
-        elseif ($mime === 'image/webp' && function_exists('imagewebp')) $ok = @imagewebp($img, $dest, 85);
-        imagedestroy($img);
-        if (!$ok) json_error('No se pudo procesar la fotografía.', 400);
-    } else {
-        if (!move_uploaded_file($file['tmp_name'], $dest)) json_error('No se pudo guardar la fotografía.', 400);
+    if (!write_clean_image($file['tmp_name'], $dest, $mime, 'foto_enderezar_exif')) {
+        security_event('imagen_no_procesada');
+        json_error('No se pudo procesar la fotografía.', 400);
     }
-    @chmod($dest, 0644);
     return 'uploads/equipo/' . $name;
 }
 
@@ -104,28 +86,38 @@ if ($action === 'guardar') {
         $actual = $st->fetch();
         if (!$actual) json_error('Integrante no encontrado.', 404);
     }
-    $photo = $actual['photo'] ?? null;
-    if ($quitarFoto) { equipo_borrar_foto($photo); $photo = null; }
+    $fotoAnterior = $actual['photo'] ?? null;
+    $photo = $fotoAnterior;
+    if ($quitarFoto) { $photo = null; }
     if (isset($_FILES['photo'])) {
         $nueva = equipo_guardar_foto($_FILES['photo']);
         if ($nueva !== null) {
-            if ($photo !== $nueva) equipo_borrar_foto($photo);
             $photo = $nueva;
         }
     }
 
-    if ($id > 0) {
-        $db->prepare(
-            "UPDATE equipo SET name=?, role=?, area=?, photo=?, sort_order=?, status=?, updated_by=? WHERE id=?"
-        )->execute([$name, $role, $area, $photo, $order, $status, $me['id'], $id]);
-        audit((int) $me['id'], 'actualizar', 'equipo', $id, ['name' => $name, 'area' => $area]);
-    } else {
-        $db->prepare(
-            "INSERT INTO equipo (name, role, area, photo, sort_order, status, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?)"
-        )->execute([$name, $role, $area, $photo, $order, $status, $me['id']]);
-        $id = (int) $db->lastInsertId();
+    $esNuevo = $id <= 0;
+    try {
+        if ($id > 0) {
+            $db->prepare(
+                "UPDATE equipo SET name=?, role=?, area=?, photo=?, sort_order=?, status=?, updated_by=? WHERE id=?"
+            )->execute([$name, $role, $area, $photo, $order, $status, $me['id'], $id]);
+        } else {
+            $db->prepare(
+                "INSERT INTO equipo (name, role, area, photo, sort_order, status, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)"
+            )->execute([$name, $role, $area, $photo, $order, $status, $me['id']]);
+            $id = (int) $db->lastInsertId();
+        }
+    } catch (Throwable $error) {
+        if ($photo !== $fotoAnterior) equipo_borrar_foto($photo);
+        throw $error;
+    }
+    if ($photo !== $fotoAnterior) equipo_borrar_foto($fotoAnterior);
+    if ($esNuevo) {
         audit((int) $me['id'], 'crear', 'equipo', $id, ['name' => $name, 'area' => $area]);
+    } else {
+        audit((int) $me['id'], 'actualizar', 'equipo', $id, ['name' => $name, 'area' => $area]);
     }
     json_out(['ok' => true, 'id' => $id]);
 }

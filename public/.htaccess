@@ -3,11 +3,21 @@
   RewriteEngine On
   # Defensa en profundidad: metadatos de control de versiones y dotfiles
   RewriteRule (^|/)\. - [R=404,L]
-  # Forzar HTTPS solo en producción (no en localhost/.test ni tras proxy HTTPS como Cloudflare Tunnel)
-  RewriteCond %{HTTP_HOST} !^(localhost|.*\.test|127\.0\.0\.1)(:\d+)?$ [NC]
-  RewriteCond %{HTTPS} off
-  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
-  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+  # Activar PORTAL_TRUSTED_TLS solo en el vhost y para un proxy local autenticado.
+  # El proxy debe sobrescribir X-Forwarded-Proto, nunca reenviar un valor del cliente.
+  RewriteCond %{HTTPS} =on [OR]
+  RewriteCond %{ENV:PORTAL_TRUSTED_TLS} =1
+  RewriteRule ^ - [E=PORTAL_SECURE:1]
+  RewriteCond %{REMOTE_ADDR} ^(?:127\.0\.0\.1|::1)$
+  RewriteCond %{HTTP_HOST} ^(?:localhost|127\.0\.0\.1|\[::1\]|[a-z0-9.-]+\.test)(?::[0-9]+)?$ [NC]
+  RewriteRule ^ - [E=PORTAL_LOCAL_HTTP:1]
+  RewriteCond %{ENV:PORTAL_SECURE} !=1
+  RewriteCond %{ENV:PORTAL_LOCAL_HTTP} !=1
+  RewriteCond %{HTTP_HOST} ^([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::80)?$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=308,END]
+  RewriteCond %{ENV:PORTAL_SECURE} !=1
+  RewriteCond %{ENV:PORTAL_LOCAL_HTTP} !=1
+  RewriteRule ^ - [F,END]
 </IfModule>
 
 # Seguridad: cabeceras (si headers_module disponible)
@@ -18,24 +28,31 @@
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always unset Access-Control-Allow-Origin
+  Header always unset Access-Control-Allow-Credentials
   # HSTS: solo tiene efecto con HTTPS. Actívalo en producción (AutoSSL primero).
-  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+  Header always set Strict-Transport-Security "max-age=31536000" env=PORTAL_SECURE
   # CSP: permite Google Fonts + YouTube embed + mapas (OSM y Google Embed), bloquea resto (inline JS queda bloqueado).
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.openstreetmap.org https://maps.google.com https://www.google.com/maps; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.openstreetmap.org https://maps.google.com https://www.google.com/maps; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
 </IfModule>
 
 # Subida de muchas fotografías (solo si PHP corre como módulo de Apache).
 # En servidores con PHP-FPM estos valores se fijan en el pool o php.ini.
 <IfModule php_module>
-  php_value upload_max_filesize 32M
+  php_flag display_errors Off
+  php_flag display_startup_errors Off
+  php_flag log_errors On
+  php_flag zend.exception_ignore_args On
+  php_value upload_max_filesize 5M
   php_value post_max_size 64M
-  php_value max_file_uploads 300
+  php_value max_file_uploads 100
 </IfModule>
 
 # Bloquear archivos sensibles si alguno llegara aquí
-<FilesMatch "^(\.env|.*\.sql|.*\.log|.*\.md)$">
+<FilesMatch "(?i)^(\.env(?:\..*)?|.*\.(?:sql|log|md|bak|orig|save|ini|pem|key|swp|old|zip|tar|gz|dump)|composer\.(?:json|lock)|package(?:-lock)?\.json)$">
   Require all denied
 </FilesMatch>
 
 # Sin listado de directorios
+LimitRequestBody 67108864
 Options -Indexes

@@ -11,36 +11,18 @@
 - Acceso cPanel: Administrador de archivos o SFTP, logs de errores
 - Copias de seguridad y política de restauración
 
-## 2. Estructura de despliegue recomendada
+## 2. Estructura de despliegue
 
-```
-cuenta/
-├── privado/               # FUERA del alcance web
-│   ├── config/  database/  database/crear-admin.php  .env
-└── public_html/           # contenido de public/ (incluye api/ y uploads/)
-    ├── index.html, *.html, styles.css, app.js, admin.js, assets/
-    ├── api/  uploads/  favicon.svg  robots.txt  sitemap.xml  .htaccess
-```
+Usa `public/` como document root. Si cPanel exige `public_html/`, copia allí
+el contenido de `public/` y deja `config/`, `database/`, `storage/` y
+`.env` como hermanos de `public_html/` en el directorio de la cuenta.
+Las rutas relativas de PHP requieren esta estructura.
 
-> `api/` vive dentro de `public/` porque debe ser accesible por el portal;
-> `config/` y `.env` quedan siempre fuera del alcance web. Las rutas
-> `../../config` en `public/api/*` ya apuntan a esa distribución.
-
-Si el hosting permite fijar el document root en `public/`, subir tal cual.
-Si NO lo permite: copiar el contenido de `public/` a `public_html/` y
-`config/` con `.env` a una carpeta hermana NO pública (las rutas ya sirven).
-
-## 2b. Qué subir y qué NO subir (paquete de producción)
-
-Subir a `public_html/`: `*.html`, `*.css`, `*.js`, `assets/`, `favicon.svg`,
-`robots.txt`, `sitemap.xml`, `.htaccess`, `api/`, `uploads/` (con su `.htaccess`
-y `.gitkeep`; las fotos viajan con el backup, no con Git).
-
-Subir a `privado/` (fuera de web): `config/`, `.env`, `database/` (solo para
-correr `migrate.php` y `crear-admin.php`; borrar `crear-admin.php` después).
-
-NO subir jamás: `.git/`, `tools/` (incluye `cloudflared.exe` de 54 MB),
-`storage/logs/`, `docs/`, `*.md` de raíz salvo necesidad, `.env` dentro de web.
+Conserva `.htaccess`, `.user.ini`, `api/`, `assets/`, `vendor/` y
+`uploads/.htaccess` en el document root. Mantén fuera del document root
+la configuración, las migraciones, los logs, Git, las herramientas y las copias
+de base de datos. El proceso PHP debe poder escribir en `storage/logs/` y en
+las carpetas de imágenes, con los permisos mínimos del sistema operativo.
 
 ## 3. Pasos de instalación
 
@@ -53,14 +35,14 @@ NO subir jamás: `.git/`, `tools/` (incluye `cloudflared.exe` de 54 MB),
    (aplica `database/migraciones/` en orden y deja todo listo).
 3. Copiar `.env.example` a `.env` (fuera del alcance web) con credenciales
    reales, `APP_ENV=production` y la URL definitiva. **Nunca subir `.env` al repo.**
-   Completa además `TRUSTED_PROXIES` solo si usas Cloudflare/CDN, y `UPLOADS_QUOTA_MB=500`.
+   Deja `APP_ALLOWED_ORIGINS` y `TRUSTED_PROXIES` vacíos salvo necesidad verificada.
 4. Subir archivos por SFTP/Administrador de archivos. Permisos: 644 archivos, 755 carpetas, `.env` 440.
    NO subir: `.git/`, `tools/`, `storage/logs/`, `database/crear-admin.php` (después del paso 5).
 5. Crear el admin por SSH: `php database/crear-admin.php` (o temporalmente por
    terminal de cPanel). Borrar o bloquear ese script después.
 6. Activar SSL (AutoSSL) y comprobar redirección HTTPS + cabeceras del `.htaccess`
    (HSTS, CSP, X-Frame-Options). Verifica con https://securityheaders.com.
-7. Entrar al panel, cambiar la clave inicial (obligatorio) y publicar el contenido.
+8. Entrar al panel, cambiar la clave inicial (obligatorio) y publicar el contenido.
 
 ## 4. Pruebas de aceptación (antes de publicar)
 
@@ -74,10 +56,25 @@ NO subir jamás: `.git/`, `tools/` (incluye `cloudflared.exe` de 54 MB),
 - [ ] `tudominio/config/`, `/database/`, `/.env`, `/.git`, `/tools/`, `/storage/` devuelven 403/404
 - [ ] Cabeceras: CSP, HSTS, X-Content-Type-Options, X-Frame-Options presentes
 - [ ] Responsive móvil/tablet/escritorio, foco visible, sin errores en consola
-- [ ] Copia de seguridad de BD probada + procedimiento de restauración
+- [ ] Copia completa de BD cifrada y restauración probada en un entorno separado.
+- [ ] Exportación web de contenido sin cuentas, hashes ni registros de seguridad.
 
 ## 5. Problemas conocidos pendientes
 
 - Fotos del equipo (5) y datos de contacto: confirmar vigencia antes de publicar.
 - URLs de 5 servicios marcadas `inactivo` hasta validación institucional.
 - Dominio/subdominio y proveedor: pendientes de aprobación.
+
+
+## Despliegue equivalente en Docker o Railway
+
+- Inyecta secretos desde la configuración del servicio. El proxy debe terminar
+  TLS, sobrescribir `X-Forwarded-Proto` y conectar desde IP o CIDR verificados.
+  `TRUSTED_PROXIES` controla la confianza tanto en PHP como en Apache.
+- Aplica las migraciones con `DB_MIGRATION_USER` y `DB_MIGRATION_PASS` en un
+  proceso de despliegue. El usuario web necesita permisos de lectura y escritura
+  sobre la base de la aplicación. Ejecuta `php database/migrate.php --check`
+  para verificar el esquema con el usuario web.
+- Tras la preparación, elimina del proveedor las credenciales temporales de
+  migración, de MySQL raíz y de creación de la cuenta inicial. El arranque
+  normal comprueba el esquema antes de atender peticiones.

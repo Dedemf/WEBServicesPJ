@@ -11,8 +11,6 @@ $method = $_SERVER['REQUEST_METHOD'];
 $action = qparam('action', 40) ?: input('action');
 $db = pdo();
 rate_limit('admin-servicios', (int) (env('RATE_ADMIN', '30') ?: 30));
-require_same_origin();
-rate_limit_purga_probabilistica();
 
 if ($method === 'GET' && $action === 'listar') {
     $st = $db->query(
@@ -49,7 +47,7 @@ if ($action === 'guardar') {
     $status = in_array(input('status'), ['activo', 'inactivo', 'archivado'], true) ? input('status') : 'inactivo';
     if (mb_strlen($name) < 3) json_error('El nombre es muy corto.', 400);
     if (mb_strlen($summary) < 10) json_error('Agrega un resumen descriptivo.', 400);
-    if ($url !== '' && !preg_match('#^https://#i', $url)) json_error('La URL debe empezar con https://', 400);
+    if ($url !== '' && !is_https_url($url)) json_error('La URL debe empezar con https://', 400);
     if ($url === '') { $url = null; $status = 'inactivo'; } // Sin URL validada no se publica
     $existing = null;
     if ($id > 0) {

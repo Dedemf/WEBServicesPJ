@@ -6,14 +6,13 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/../../../config/security.php';
+require_once __DIR__ . '/../../../config/uploads.php';
 
 $me = require_role('admin', 'editor');
 $method = $_SERVER['REQUEST_METHOD'];
 $action = qparam('action', 40) ?: input('action');
 $db = pdo();
 rate_limit('admin-sedes', (int) (env('RATE_ADMIN', '30') ?: 30));
-require_same_origin();
-rate_limit_purga_probabilistica();
 $upDir = realpath(__DIR__ . '/../../uploads') . DIRECTORY_SEPARATOR . 'sedes';
 if (!is_dir($upDir)) mkdir($upDir, 0755, true);
 define('SEDES_UPDIR', $upDir);
@@ -28,35 +27,18 @@ check_csrf();
 /** Guarda la foto de la sede; devuelve la ruta o null si no se envió. */
 function sede_guardar_foto(array $file): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
-    if (($file['error'] ?? 4) !== UPLOAD_ERR_OK) json_error('No se pudo recibir la fotografía.', 400);
-    if (($file['size'] ?? 0) > 5 * 1024 * 1024 || ($file['size'] ?? 0) <= 0) {
-        json_error('La fotografía debe ocupar menos de 5 MB.', 400);
+    $mime = uploaded_image_type($file);
+    if ($mime === null) {
+        security_event('imagen_rechazada');
+        json_error('Sube una imagen JPG, PNG o WebP válida, de hasta 5 MB y 16 megapíxeles.', 400);
     }
-    if (!is_uploaded_file($file['tmp_name'])) json_error('No se pudo recibir la fotografía.', 400);
-    $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-    if (!isset($map[$mime])) json_error('La foto debe ser JPG, PNG o WebP.', 400);
-    if (!@getimagesize($file['tmp_name'])) json_error('El archivo no es una imagen válida.', 400);
-    $name = bin2hex(random_bytes(12)) . '.' . $map[$mime];
+    $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $name = bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
     $dest = SEDES_UPDIR . DIRECTORY_SEPARATOR . $name;
-    $ok = false;
-    if (function_exists('imagecreatefromstring')) {
-        $data = @file_get_contents($file['tmp_name']);
-        $img = $data !== false ? @imagecreatefromstring($data) : false;
-        unset($data);
-        if ($img === false) json_error('El archivo no es una imagen válida.', 400);
-        if (imagesx($img) * imagesy($img) > 40 * 1024 * 1024) { imagedestroy($img); json_error('La imagen es demasiado grande.', 400); }
-        $img = sede_enderezar_exif($img, $file['tmp_name']);
-        if ($mime === 'image/jpeg') $ok = @imagejpeg($img, $dest, 88);
-        elseif ($mime === 'image/png') { @imagesavealpha($img, true); $ok = @imagepng($img, $dest, 6); }
-        elseif ($mime === 'image/webp' && function_exists('imagewebp')) $ok = @imagewebp($img, $dest, 85);
-        imagedestroy($img);
-        if (!$ok) json_error('No se pudo procesar la fotografía.', 400);
-    } else {
-        if (!move_uploaded_file($file['tmp_name'], $dest)) json_error('No se pudo guardar la fotografía.', 400);
+    if (!write_clean_image($file['tmp_name'], $dest, $mime, 'sede_enderezar_exif')) {
+        security_event('imagen_no_procesada');
+        json_error('No se pudo procesar la fotografía.', 400);
     }
-    @chmod($dest, 0644);
     return 'uploads/sedes/' . $name;
 }
 
@@ -108,7 +90,7 @@ if ($action === 'guardar') {
     $email = sede_texto('email', 120);
     if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) json_error('El correo no es válido.', 400);
     $map = sede_texto('map_url', 500);
-    if ($map !== null && !preg_match('#^https://#i', $map)) json_error('El enlace del mapa debe empezar con https://', 400);
+    if ($map !== null && !is_https_url($map)) json_error('El enlace del mapa debe empezar con https://', 400);
     $ext = sede_texto('phone_extension', 10);
     if ($ext !== null && !preg_match('/^[0-9]{2,10}$/', $ext)) json_error('El anexo debe tener solo números.', 400);
     $order = max(0, (int) input('sort_order'));
@@ -121,32 +103,42 @@ if ($action === 'guardar') {
         $actual = $st->fetch();
         if (!$actual) json_error('Sede no encontrada.', 404);
     }
-    $img = $actual['image_url'] ?? null;
-    if (input('remove_photo') === '1') { sede_borrar_foto($img); $img = null; }
+    $fotoAnterior = $actual['image_url'] ?? null;
+    $img = $fotoAnterior;
+    if (input('remove_photo') === '1') { $img = null; }
     if (isset($_FILES['photo'])) {
         $nueva = sede_guardar_foto($_FILES['photo']);
         if ($nueva !== null) {
-            if ($img !== $nueva) sede_borrar_foto($img);
             $img = $nueva;
         }
     }
     $campos = [$name, $address, $pd ?: null, sede_texto('hours', 255), sede_texto('mesa_hours', 255), sede_texto('phone', 60),
         $ext, sede_texto('phone_office', 120), $email, $map, $img, sede_texto('image_caption', 160), $order, $status];
 
-    if ($id > 0) {
-        $db->prepare(
-            "UPDATE sedes SET name=?, address=?, province_district=?, hours=?, mesa_hours=?, phone=?, phone_extension=?,
-             phone_office=?, email=?, map_url=?, image_url=?, image_caption=?, sort_order=?, status=? WHERE id=?"
-        )->execute([...$campos, $id]);
-        audit((int) $me['id'], 'actualizar', 'sedes', $id, ['name' => $name]);
-    } else {
-        $db->prepare(
-            "INSERT INTO sedes (name, address, province_district, hours, mesa_hours, phone, phone_extension,
-             phone_office, email, map_url, image_url, image_caption, sort_order, status)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
-        )->execute($campos);
-        $id = (int) $db->lastInsertId();
+    $esNuevo = $id <= 0;
+    try {
+        if ($id > 0) {
+            $db->prepare(
+                "UPDATE sedes SET name=?, address=?, province_district=?, hours=?, mesa_hours=?, phone=?, phone_extension=?,
+                 phone_office=?, email=?, map_url=?, image_url=?, image_caption=?, sort_order=?, status=? WHERE id=?"
+            )->execute([...$campos, $id]);
+        } else {
+            $db->prepare(
+                "INSERT INTO sedes (name, address, province_district, hours, mesa_hours, phone, phone_extension,
+                 phone_office, email, map_url, image_url, image_caption, sort_order, status)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            )->execute($campos);
+            $id = (int) $db->lastInsertId();
+        }
+    } catch (Throwable $error) {
+        if ($img !== $fotoAnterior) sede_borrar_foto($img);
+        throw $error;
+    }
+    if ($img !== $fotoAnterior) sede_borrar_foto($fotoAnterior);
+    if ($esNuevo) {
         audit((int) $me['id'], 'crear', 'sedes', $id, ['name' => $name]);
+    } else {
+        audit((int) $me['id'], 'actualizar', 'sedes', $id, ['name' => $name]);
     }
     json_out(['ok' => true, 'id' => $id]);
 }

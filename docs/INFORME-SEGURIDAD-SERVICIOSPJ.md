@@ -1,0 +1,36 @@
+# Revisión de seguridad de ServiciosPJ
+
+4 de diciembre de 2026 · Código y pruebas locales
+
+## Hallazgos y correcciones
+
+| Prioridad | Hallazgo | Corrección aplicada |
+| --- | --- | --- |
+| Alta | La clave temporal se anunciaba en la interfaz, pero el servidor permitía seguir usando las operaciones administrativas. Las sesiones podían seguir abiertas tras cambiar una contraseña. | Las API administrativas verifican usuario activo, rol y cambio de clave pendiente en el servidor. Cambiar o restablecer la contraseña revoca las otras sesiones. El cambio exige la clave actual. El inicio y el cambio regeneran el identificador y el token CSRF. |
+| Alta | El respaldo web incluía hashes de contraseñas, cuentas y registros. La API de ajustes podía devolver cualquier clave de la tabla. | La exportación web usa una lista explícita de tablas de contenido y la API pública usa una lista explícita de ajustes. Las cuentas, los hashes, el historial de seguridad y los ajustes privados quedan fuera de la exportación web. La copia completa corresponde al proveedor de MySQL y debe guardarse cifrada. |
+| Alta | La indicación HTTPS podía aceptarse de una cabecera reenviada sin verificar el origen. | Apache redirige a HTTPS con 308 fuera del desarrollo local. PHP exige HTTPS en producción. La configuración de proxy verifica el par de red autorizado antes de confiar en la cabecera. Las sesiones HTTPS usan una cookie independiente con `Secure`, `HttpOnly` y `SameSite=Lax`. |
+| Alta | Las subidas podían conservar el archivo original sin GD. La comprobación de dimensiones ocurría después de decodificar. | Se comprueban los bytes del archivo real, el tipo MIME y las dimensiones antes de decodificar. Las tres rutas de imágenes aceptan JPEG, PNG y WebP hasta 5 MB y 16 megapíxeles. GD vuelve a codificar cada imagen. Apache solo sirve extensiones de imagen permitidas en las carpetas de subidas. |
+| Alta | Leaflet 1.9.4 admite HTML en los cuadros emergentes de mapa. Dos vistas podían convertir URLs almacenadas en enlaces sin restringir su protocolo. | Los cuadros emergentes se construyen con nodos de texto y un enlace de ruta calculado. Los enlaces de las fichas de servicios y las fuentes fotográficas de sedes exigen HTTPS. Se conservan el escapado de texto y la CSP sin JavaScript en línea. |
+| Alta | La preparación del despliegue podía conceder DDL al usuario habitual del portal. El límite de peticiones creaba su tabla desde la aplicación. | Las migraciones se ejecutan con una identidad independiente. El usuario web verifica el esquema con lectura y opera sin crear tablas. El arranque de Docker usa las credenciales de preparación solo durante el inicio y las retira del entorno de Apache. Una instalación nueva concede DML al usuario web. Las concesiones previas requieren verificación en el servidor. |
+| Media | El inicio de sesión no exigía token CSRF. Algunas entradas de formulario aceptaban tipos incorrectos y el modo de depuración podía mostrar errores detallados. | Token CSRF para iniciar sesión y para las escrituras. Validación del cuerpo JSON, de tipos, fechas y enlaces. Errores genéricos en respuestas, con logs de errores y eventos sin valores de credenciales. La API no habilita CORS y verifica los orígenes configurados en las rutas sensibles. |
+| Media | Algunas solicitudes no tenían límite propio y el panel de actividad no resumía los intentos sospechosos. | Conteo atómico de peticiones, respuestas 429 con `Retry-After`, límites de autenticación y purga de registros antiguos. La pestaña Actividad muestra fallos y orígenes que alcanzan el umbral en 15 minutos, y se actualiza mientras está visible. Los eventos técnicos de rechazo se registran en `storage/logs/`. |
+| Media | Algunos archivos privados dependían de la configuración del document root. | Barreras Apache adicionales para configuración, herramientas, documentación y base de datos. Se bloquearon archivos de configuración, copias y metadatos. El document root de producción es `public/` o su equivalente en el alojamiento. |
+
+Las consultas que usan datos de formularios conservan parámetros PDO nativos. Se parametrizó también la ventana de bloqueo de acceso. Las contraseñas nuevas usan Argon2id cuando está disponible y el algoritmo predeterminado de PHP como alternativa compatible. El verificador admite los hashes existentes.
+
+## Secretos, dependencias y alcance
+
+- No se identificaron claves de API de proveedores en los 39 archivos revisados del navegador. La revisión por patrones del historial local examinó 10 commits y 243 versiones de archivos de texto, incluidas las referencias y los reflogs disponibles. La única coincidencia era una referencia entre variables, sin credencial literal. El alcance de la búsqueda fue la copia local del repositorio.
+- El archivo de entorno local está ignorado por Git. Sus indicadores corresponden a Laragon en desarrollo, con un usuario de MySQL privilegiado y sin contraseña configurada. No se modificaron sus valores. Producción exige un usuario distinto de `root`, una credencial propia y `APP_URL` bajo HTTPS.
+- Leaflet 1.9.4 es la dependencia JavaScript activa. Sus archivos coinciden con las sumas publicadas por el proyecto. Se mitigó en la aplicación el riesgo publicado de `bindPopup()` sin adoptar una versión beta. No se identificó un gestor npm o Composer ni un paquete instalable sin uso en el portal.
+- El portal no emite enlaces de recuperación de contraseña. El flujo existente consiste en establecer una clave temporal desde el panel y exigir el cambio. Los enlaces a recaudación y trámites salen hacia plataformas externas. El portal no recibe precios, tarjetas, pagos ni notificaciones de pago.
+
+## Verificación y pendientes de infraestructura
+
+- Las pruebas con PHP y MySQL aislados cubrieron el inicio de sesión, CSRF, roles, clave temporal, revocación, cierre, límites, exportación filtrada, ajustes privados y carga válida e inválida de imágenes.
+- Las pruebas con Apache aislado confirmaron la redirección 308, las cabeceras, el rechazo de diez rutas privadas y el tratamiento de archivos permitidos en subidas.
+- La configuración de producción aislada rechazó las cabeceras de un proxy no autorizado y aplicó cookie `Secure` y HSTS. Las pruebas también verificaron las migraciones con credenciales separadas y la comprobación de esquema con el usuario web limitado a DML.
+- Regresiones existentes de portal y orígenes, sintaxis PHP y JavaScript, y revisión de diferencias.
+- La verificación del certificado, la configuración efectiva del proxy, las concesiones MySQL existentes, las copias cifradas, la rotación de logs y las alertas externas corresponden al entorno de producción. No se publicó el cambio ni se probó un servidor público. La imagen Docker no se reconstruyó en este entorno.
+
+[OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) · [OWASP Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [Aviso de Leaflet](https://github.com/advisories/GHSA-h5cx-hfj5-x8v3) · [Distribución de Leaflet](https://leafletjs.com/download.html)

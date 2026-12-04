@@ -1,9 +1,9 @@
 # Las subidas son solo imágenes: nada de PHP se ejecuta aquí.
-Options -Indexes
+Options -Indexes -ExecCGI -MultiViews
 
 # Neutraliza cualquier ejecución de script en el directorio de subidas.
 RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi .sh
-<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phar|pl|py|cgi|sh|htaccess)$">
+<FilesMatch "(?i)^(?![a-z0-9_-]+\.(?:jpg|jpeg|png|webp|gif|avif)$).+">
   Require all denied
 </FilesMatch>
 
@@ -17,11 +17,15 @@ RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phar .pl .py .cgi .sh
 <FilesMatch "\.(webp)$">
   ForceType image/webp
 </FilesMatch>
-<FilesMatch "\.(gif|avif)$">
-  ForceType image/$1
+<FilesMatch "\.gif$">
+  ForceType image/gif
+</FilesMatch>
+<FilesMatch "\.avif$">
+  ForceType image/avif
 </FilesMatch>
 
 # Sin caché de contenido privado subido por editores.
 <IfModule mod_headers.c>
   Header set Cache-Control "private, max-age=86400"
+  Header always set X-Content-Type-Options "nosniff"
 </IfModule>

@@ -72,7 +72,16 @@ document.body.setAttribute('data-sedes-custom','1');
           var c=extraerCoords(s.map_url);
           if(!c)return null;
           var mk=L.marker([c[0],c[1]],{title:s.name,icon:L.divIcon({className:'sede-marker-wrap',html:'<span class="sede-marker"></span>',iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-11]})}).addTo(mapa);
-          mk.bindPopup('<b>'+esc(s.name)+'</b><br>'+esc(s.address||'')+'<br><a href="'+rutaGoogle(c[0],c[1])+'" target="_blank" rel="noopener">Cómo llegar ↗</a>');
+          var popup=document.createElement('div');
+          var name=document.createElement('b');
+          name.textContent=s.name||'';
+          var directions=document.createElement('a');
+          directions.href=rutaGoogle(c[0],c[1]);
+          directions.target='_blank';
+          directions.rel='noopener';
+          directions.textContent='Cómo llegar ↗';
+          popup.append(name,document.createElement('br'),document.createTextNode(s.address||''),document.createElement('br'),directions);
+          mk.bindPopup(popup);
           mk.on('click',function(){
             if(mapSelect)mapSelect.value=String(i);
             var large=document.getElementById('sede-map-large');
@@ -109,8 +118,9 @@ document.body.setAttribute('data-sedes-custom','1');
       document.getElementById('sede-results').textContent=lista.length+' '+(lista.length===1?'sede encontrada':'sedes encontradas');
       box.innerHTML=lista.map(function(s){
         var maps=(s.map_url&&/^https:\/\//i.test(s.map_url))?s.map_url:'https://www.gob.pe/institucion/csjsanmartin/sedes';
+        var imageSource=/^https:\/\//i.test(String(s.image_source||'').trim())?s.image_source:maps;
         return '<article class="sede-card'+(s.is_central?' is-central':'')+'">'
-           +(s.image_url?'<figure class="sede-official-photo"><img src="'+esc(s.image_url)+'" alt="'+esc(s.image_caption||s.name)+'" loading="lazy" width="640" height="360"><figcaption><a href="'+esc(s.image_source)+'" target="_blank" rel="noopener">'+esc(s.image_caption)+' ↗</a></figcaption></figure>':'<div class="sede-photo-unavailable">Fotografía oficial no localizada</div>')
+           +(s.image_url?'<figure class="sede-official-photo"><img src="'+esc(s.image_url)+'" alt="'+esc(s.image_caption||s.name)+'" loading="lazy" width="640" height="360"><figcaption><a href="'+esc(imageSource)+'" target="_blank" rel="noopener">'+esc(s.image_caption)+' ↗</a></figcaption></figure>':'<div class="sede-photo-unavailable">Fotografía oficial no localizada</div>')
           +'<div class="sede-head"><span class="sede-badge" aria-hidden="true">'+esc(sedeCode(s.name))+'</span>'
           +'<div><h3>'+esc(s.name)+'</h3>'+(s.is_central?'<span class="sede-flag">Sede Central</span>':'')+'</div></div>'
           +'<p class="sede-addr">'+esc(s.address||'')+'</p>'

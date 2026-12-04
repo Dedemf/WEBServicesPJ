@@ -9,7 +9,6 @@ require_once __DIR__ . '/../../../config/security.php';
 require_role('admin');
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') json_error('Método no permitido.', 405);
 rate_limit('admin-auditoria', (int) (env('RATE_ADMIN', '30') ?: 30));
-require_same_origin();
 
 $porPagina = 20;
 $pagina = max(1, (int) qparam('pagina', 6));
@@ -42,10 +41,20 @@ $st = $db->prepare(
 );
 $st->execute($args);
 
+$threshold = max(1, min(50, (int) env('LOGIN_MAX_ATTEMPTS', '5')));
+$attemptQuery = $db->prepare(
+    'SELECT COALESCE(SUM(fallos), 0) AS fallos, COALESCE(SUM(fallos >= ?), 0) AS origenes
+       FROM (SELECT COUNT(*) AS fallos FROM intentos_acceso
+              WHERE success = 0 AND created_at >= CURRENT_TIMESTAMP - INTERVAL 15 MINUTE
+              GROUP BY ip) recientes'
+);
+$attemptQuery->execute([$threshold]);
+$attempts = $attemptQuery->fetch();
 json_out([
     'ok' => true,
     'data' => $st->fetchAll(),
     'total' => $total,
+    'seguridad' => ['fallos' => (int) $attempts['fallos'], 'origenes' => (int) $attempts['origenes'], 'umbral' => $threshold],
     'pagina' => $pagina,
     'paginas' => max(1, (int) ceil($total / $porPagina)),
     'entidades' => $db->query('SELECT DISTINCT entity FROM auditoria ORDER BY entity')->fetchAll(PDO::FETCH_COLUMN),

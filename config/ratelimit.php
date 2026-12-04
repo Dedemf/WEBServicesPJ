@@ -8,23 +8,6 @@
  */
 declare(strict_types=1);
 
-/** Crea la tabla de control si no existe (idempotente). */
-function rate_limit_tabla(): void {
-    static $lista = false;
-    if ($lista) return;
-    pdo()->exec(
-        "CREATE TABLE IF NOT EXISTS rate_limit (
-            clave VARCHAR(190) NOT NULL,
-            ventana_inicio INT UNSIGNED NOT NULL,
-            usos INT UNSIGNED NOT NULL DEFAULT 0,
-            actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            PRIMARY KEY (clave),
-            KEY ix_rate_ventana (ventana_inicio)
-         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-    );
-    $lista = true;
-}
-
 /** Identificador estable del cliente: sesión si está autenticada, si no la IP. */
 function rate_limit_identidad(): string {
     if (!empty($_SESSION['uid'])) return 'u' . (int) $_SESSION['uid'];
@@ -36,27 +19,25 @@ function rate_limit_identidad(): string {
  * Devuelve true si se superó (y ya envió la respuesta 429).
  */
 function rate_limit(string $grupo, int $max, int $ventana = 60): bool {
-    rate_limit_tabla();
+    $max = max(1, min(10000, $max));
+    $ventana = max(1, min(86400, $ventana));
     $ahora = time();
     $inicioVentana = $ahora - ($ahora % $ventana);
     $clave = $grupo . '|' . rate_limit_identidad();
 
-    // Reinicio de ventana y recuento atómico
-    pdo()->prepare(
-        "INSERT INTO rate_limit (clave, ventana_inicio, usos) VALUES (?, ?, 1)
-         ON DUPLICATE KEY UPDATE usos = IF(ventana_inicio = VALUES(ventana_inicio), usos + 1, 1),
-                                 ventana_inicio = VALUES(ventana_inicio)"
-    )->execute([$clave, $inicioVentana]);
+    // El contador se recupera de la misma conexión, sin leer la fila después de otra petición.
+    $db = pdo();
+    $db->prepare(
+        "INSERT INTO rate_limit (clave, ventana_inicio, usos) VALUES (?, ?, LAST_INSERT_ID(1))
+         ON DUPLICATE KEY UPDATE usos = LAST_INSERT_ID(IF(ventana_inicio = ?, usos + 1, 1)),
+                                 ventana_inicio = ?"
+    )->execute([$clave, $inicioVentana, $inicioVentana, $inicioVentana]);
+    $usos = (int) $db->query('SELECT LAST_INSERT_ID()')->fetchColumn();
+    rate_limit_purga_probabilistica();
+    if ($usos <= $max) return false;
 
-    $st = pdo()->prepare("SELECT usos, ventana_inicio FROM rate_limit WHERE clave = ?");
-    $st->execute([$clave]);
-    $fila = $st->fetch();
-
-    if (!$fila || (int) $fila['usos'] <= $max) return false;
-
-    $restante = ((int) $fila['ventana_inicio'] + $ventana) - $ahora;
-    header('Retry-After: ' . max(1, $restante));
-    error_log('rate-limit superado grupo=' . $grupo . ' clave=' . $clave);
+    header('Retry-After: ' . max(1, $inicioVentana + $ventana - $ahora));
+    security_event('limite_peticiones');
     json_error('Demasiadas solicitudes. Inténtalo de nuevo en unos segundos.', 429);
 }
 

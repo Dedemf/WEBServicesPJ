@@ -14,24 +14,40 @@
  */
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 require_once __DIR__ . '/../config/config.php';
 
 $dir = __DIR__ . '/migraciones';
 $mode = $argv[1] ?? '';
 
+if ($mode === '--check') {
+    try {
+        $applied = pdo()->query('SELECT version FROM migraciones')->fetchAll(PDO::FETCH_COLUMN);
+        foreach (glob($dir . '/*.sql') ?: [] as $file) {
+            if (!in_array(basename($file), $applied, true)) exit(1);
+        }
+        echo "Esquema verificado.\n";
+        exit(0);
+    } catch (Throwable) {
+        exit(1);
+    }
+}
+
 try {
-    $host = env('DB_HOST', '127.0.0.1');
     $name = env('DB_NAME', 'portal_csjsm');
-    $noDb = new PDO(
-        'mysql:host=' . $host . ';charset=utf8mb4',
-        env('DB_USER', 'root'), env('DB_PASS', ''),
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-    );
+    $defaultUser = production_mode() ? '' : 'root';
+    $user = env('DB_MIGRATION_USER', env('DB_USER', $defaultUser));
+    $password = env('DB_MIGRATION_PASS', env('DB_PASS'));
+    $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false];
+    $noDb = new PDO(db_dsn(false), $user, $password, $options);
     $noDb->exec("CREATE DATABASE IF NOT EXISTS `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    $db = pdo();
-    $db->exec("USE `$name`");
-} catch (Throwable $e) {
-    exit("Sin conexión a MySQL. Revisa .env y que Laragon esté iniciado.\n");
+    $db = new PDO(db_dsn(), $user, $password, $options);
+} catch (Throwable) {
+    fwrite(STDERR, "No se pudo preparar MySQL. Revisa las credenciales de despliegue.\n");
+    exit(1);
 }
 $db->exec("CREATE TABLE IF NOT EXISTS migraciones (
   version VARCHAR(40) NOT NULL, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -85,7 +101,7 @@ foreach ($files as $f) {
         echo "OK\n";
         $done++;
     } catch (Throwable $e) {
-        echo "FALLO\n" . $e->getMessage() . "\nDetenido. Corrige y vuelve a ejecutar.\n";
+        fwrite(STDERR, "Falló la migración $v. Consulta el registro privado del servidor.\n");
         exit(1);
     }
 }

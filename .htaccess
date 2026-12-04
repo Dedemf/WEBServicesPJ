@@ -4,13 +4,13 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # Bloquear carpetas privadas vía web (nunca deben llegar a public_html)
-  RewriteRule ^(config|database|storage|tools)/ - [R=404,L]
+  RewriteRule ^(config|database|storage|tools|docs|docker)(?:/|$) - [R=404,L,NC]
   # Metadatos de control de versiones y dotfiles (.git, .env, .gitignore…)
   RewriteRule (^|/)\. - [R=404,L]
 </IfModule>
 
 # Bloquear archivos sensibles en esta carpeta y subcarpetas sin .htaccess propio
-<FilesMatch "^(\.env|.*\.sql|.*\.log|.*\.md)$">
+<FilesMatch "(?i)^(\.env(?:\..*)?|.*\.(?:sql|log|md|bak|orig|save|ini|pem|key|swp|old|zip|tar|gz|dump))$">
   Require all denied
 </FilesMatch>
 

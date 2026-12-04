@@ -9,15 +9,14 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/../../../config/security.php';
+require_once __DIR__ . '/../../../config/uploads.php';
 require_once __DIR__ . '/../../../config/news-placement.php';
 
 $me = require_role('admin', 'editor');
 $method = $_SERVER['REQUEST_METHOD'];
-$action = $_GET['action'] ?? ($_POST['action'] ?? '');
+$action = qparam('action', 40) ?: input('action');
 $db = pdo();
 rate_limit('admin-noticias', (int) (env('RATE_ADMIN', '30') ?: 30));
-require_same_origin();
-rate_limit_purga_probabilistica();
 $upDir = realpath(__DIR__ . '/../../uploads') . DIRECTORY_SEPARATOR . 'noticias';
 if (!is_dir($upDir)) mkdir($upDir, 0755, true);
 define('NEWS_UPDIR', $upDir);
@@ -81,23 +80,24 @@ function guardar_fotos(array $files, string $id, int $huecos): array {
     }
     foreach ($items as $f) {
         if (count($out) >= $huecos) { $rechazadas++; continue; }
-        if (($f['error'] ?? 4) !== UPLOAD_ERR_OK) { $rechazadas++; error_log('foto rechazada (codigo ' . $f['error'] . ') noticia=' . $id . ' ip=' . client_ip()); continue; }
-        if (($f['size'] ?? 0) > 5 * 1024 * 1024 || ($f['size'] ?? 0) <= 0) { $rechazadas++; continue; }
-        if (!is_uploaded_file($f['tmp_name'])) { $rechazadas++; continue; }
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($f['tmp_name']);
-        if (!isset($map[$mime])) { $rechazadas++; error_log('foto rechazada (mime ' . $mime . ') noticia=' . $id . ' ip=' . client_ip()); continue; }
-        if (!@getimagesize($f['tmp_name'])) { $rechazadas++; continue; }
-        if ($quotaMb > 0 && uploads_disk_usage() > $quotaMb * 1024 * 1024) {
+        $mime = uploaded_image_type($f);
+        if ($mime === null) {
             $rechazadas++;
-            error_log('foto rechazada (cuota uploads llena) noticia=' . $id . ' ip=' . client_ip());
+            security_event('imagen_rechazada');
+            continue;
+        }
+        if ($quotaMb > 0 && uploads_disk_usage() + (int) $f['size'] > $quotaMb * 1024 * 1024) {
+            $rechazadas++;
+            security_event('cuota_imagenes_superada');
             continue;
         }
         $name = bin2hex(random_bytes(12)) . '.' . $map[$mime];
         $dest = $dir . DIRECTORY_SEPARATOR . $name;
-        // Re-encode con GD: elimina EXIF/scripts ocultos en metadatos. Si GD falla, rechaza.
-        if (!reencode_image($f['tmp_name'], $dest, $mime)) { $rechazadas++; error_log('foto rechazada (re-encode falló) noticia=' . $id . ' ip=' . client_ip()); continue; }
-        @chmod($dest, 0644);
+        if (!write_clean_image($f['tmp_name'], $dest, $mime, 'noticia_enderezar_exif')) {
+            $rechazadas++;
+            security_event('imagen_no_procesada');
+            continue;
+        }
         $out[] = ['src' => 'uploads/noticias/' . $id . '/' . $name];
     }
     return ['fotos' => $out, 'rechazadas' => $rechazadas];
@@ -117,28 +117,6 @@ function uploads_disk_usage(): int {
         }
     } catch (Throwable $e) { return 0; }
     return $total;
-}
-
-/** Re-encodea la imagen para limpiar metadatos. Devuelve true si quedó imagen válida. */
-function reencode_image(string $tmp, string $dest, string $mime): bool {
-    if (!function_exists('imagecreatefromstring')) {
-        // Sin GD no se puede sanitizar: solo mover si ya pasó finfo+getimagesize.
-        return move_uploaded_file($tmp, $dest);
-    }
-    $data = @file_get_contents($tmp);
-    if ($data === false || $data === '') return false;
-    $img = @imagecreatefromstring($data);
-    unset($data);
-    if ($img === false) return false;
-    // Tope de megapíxeles para evitar descompresión gigante (image bomb).
-    if (imagesx($img) * imagesy($img) > 40 * 1024 * 1024) { imagedestroy($img); return false; }
-    $img = noticia_enderezar_exif($img, $tmp);
-    $ok = false;
-    if ($mime === 'image/jpeg') $ok = @imagejpeg($img, $dest, 88);
-    elseif ($mime === 'image/png') { @imagesavealpha($img, true); $ok = @imagepng($img, $dest, 6); }
-    elseif ($mime === 'image/webp' && function_exists('imagewebp')) $ok = @imagewebp($img, $dest, 85);
-    imagedestroy($img);
-    return $ok && is_file($dest) && filesize($dest) > 0;
 }
 
 /** Endereza la imagen según su etiqueta EXIF (fotos de celular). */
@@ -164,8 +142,8 @@ function news_id_valido(string $id): bool {
 }
 
 if ($action === 'destacar') {
-    $id = mb_substr(trim($_POST['id'] ?? ''), 0, 40);
-    $on = news_position($_POST['featured'] ?? '0');
+    $id = mb_substr(input('id'), 0, 40);
+    $on = news_position(input('featured', '0'));
     if ($id === '') json_error('ID inválido.', 400);
     begin_news_placement($db);
     check_news_placement($db, $id, $on);
@@ -176,7 +154,7 @@ if ($action === 'destacar') {
 }
 
 if ($action === 'guardar') {
-    $in = fn(string $k, int $max = 5000): string => mb_substr(trim($_POST[$k] ?? ''), 0, $max);
+    $in = fn(string $k, int $max = 5000): string => mb_substr(input($k), 0, $max);
     $id = $in('id', 40);
     $title = $in('title', 160);
     $summary = $in('summary', 280);
@@ -187,17 +165,18 @@ if ($action === 'guardar') {
     if (mb_strlen($title) < 5) json_error('El título es muy corto.', 400);
     if (mb_strlen($summary) < 10) json_error('Agrega un resumen.', 400);
     if ($body === '') json_error('El contenido está vacío.', 400);
-    if ($external !== '' && !preg_match('#^https://#i', $external)) json_error('El enlace externo debe usar https://', 400);
-    $featured = news_position($_POST['featured'] ?? '0');
+    if ($external !== '' && !is_https_url($external)) json_error('El enlace externo debe usar https://', 400);
+    $featured = news_position(input('featured', '0'));
     $replaceId = $in('replace_featured_id', 40);
-    $status = in_array($_POST['status'] ?? '', ['activo', 'inactivo', 'archivado'], true) ? $_POST['status'] : 'activo';
+    $status = input('status', 'activo');
+    if (!in_array($status, ['activo', 'inactivo', 'archivado'], true)) json_error('Estado de publicación inválido.', 422);
     $date = $in('published_at', 10);
     if ($date === '') $date = date('Y-m-d');
     $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date) {
         json_error('La fecha de publicación no es válida.', 422);
     }
-    $primary = max(0, (int) ($_POST['primary_photo_index'] ?? 0));
+    $primary = max(0, (int) (input('primary_photo_index', '0')));
 
     // El id se resuelve antes de guardar fotos: cada noticia tiene su carpeta.
     $esNueva = $id === '';
@@ -214,7 +193,7 @@ if ($action === 'guardar') {
         if ($row) $existing = $row['photos'] && is_array(json_decode($row['photos'], true)) ? json_decode($row['photos'], true) : [];
     }
     // Las conservadas se mantienen en el orden en que llegan del panel.
-    $keep = json_decode($_POST['keep_photos'] ?? '[]', true);
+    $keep = json_decode(input('keep_photos', '[]'), true);
     $kept = is_array($keep)
         ? array_values(array_filter(array_map(fn($i) => $existing[$i] ?? null, array_map('intval', $keep)), fn($p) => $p !== null))
         : $existing;
@@ -251,9 +230,9 @@ if ($action === 'guardar') {
  * El panel envía una petición por lote para no depender de los límites del servidor.
  */
 if ($action === 'agregar_fotos') {
-    $id = mb_substr(trim($_POST['id'] ?? ''), 0, 40);
+    $id = mb_substr(input('id'), 0, 40);
     if ($id === '' || !news_id_valido($id)) json_error('Identificador de noticia no válido.', 422);
-    $primary = max(0, (int) ($_POST['primary_photo_index'] ?? 0));
+    $primary = max(0, (int) (input('primary_photo_index', '0')));
 
     $st = $db->prepare("SELECT photos, image FROM noticias WHERE id = ?");
     $st->execute([$id]);
@@ -279,7 +258,7 @@ if ($action === 'agregar_fotos') {
 }
 
 if ($action === 'archivar') {
-    $id = mb_substr(trim($_POST['id'] ?? ''), 0, 40);
+    $id = mb_substr(input('id'), 0, 40);
     if ($id === '') json_error('ID inválido.', 400);
     $db->prepare("UPDATE noticias SET status = 'archivado', updated_by = ? WHERE id = ?")->execute([$me['id'], $id]);
     audit((int) $me['id'], 'archivar', 'noticias', null, ['id' => $id]);

@@ -48,3 +48,12 @@
   .wrap { width: calc(100% - 32px); }
   h1 { overflow-wrap: anywhere; }
 }
+
+/* Logo del encabezado: mismo tamaño en todas las páginas públicas */
+body .header .brand, body .header .brand img { height: 56px; }
+body .header .brand img { max-width: 240px; width: auto; }
+@media (max-width: 1100px) { body .header .brand, body .header .brand img { height: 50px; } body .header .brand img { max-width: 215px; } }
+@media (max-width: 760px)  { body .header .brand, body .header .brand img { height: 46px; } body .header .brand img { max-width: 195px; } }
+
+/* Sedes sin foto oficial: no se muestra el recuadro gris vacío (la foto se sube desde el panel). */
+.sede-photo-unavailable { display: none !important; }
