@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+storage
+tools
+docs
+*.md
+Dockerfile
+.dockerignore
+public/uploads/noticias/*
+public/uploads/equipo/*
+public/uploads/sedes/*
